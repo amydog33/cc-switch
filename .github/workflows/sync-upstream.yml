@@ -39,7 +39,11 @@ jobs:
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           current=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // "v0.0.0"')
           # Fork update between stable releases: 4.0.63-2 < 4.0.63-3 < 4.0.63-4 < 4.0.63.
-          if [[ "$current" =~ ^v4\.0\.63-[123]$ ]]; then
+          if [[ "$current" == v4.0.63-4 && "$tag" == v4.0.62 ]]; then
+            echo "Already published $current for $tag" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [[ "$current" =~ ^v4\.0\.63-[1234]$ ]]; then
             current=v4.0.62
           fi
           if [[ "$tag" == v4.0.62 && "$current" == v4.0.62 ]]; then
@@ -93,6 +97,8 @@ jobs:
     timeout-minutes: 100
     env:
       TAG: ${{ needs.sync.outputs.tag }}
+      # The server reads its storage settings at startup, before the next step.
+      SCCACHE_GHA_ENABLED: "true"
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -126,9 +132,22 @@ jobs:
       - name: Enable sccache for Rust builds
         shell: pwsh
         run: |
-          "SCCACHE_GHA_ENABLED=true" >> $env:GITHUB_ENV
           "RUSTC_WRAPPER=sccache" >> $env:GITHUB_ENV
           sccache --start-server
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          sccache --show-stats | Select-String 'Cache location'
+      - name: Check remote cache reuse on workflow-only pushes
+        if: needs.sync.outputs.tag == '' && github.event_name == 'push'
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: |
+          'pub fn sample() -> u32 { 42 }' | Set-Content -Encoding utf8NoBOM cache_probe.rs
+          foreach ($attempt in 1..2) {
+            sccache rustc --crate-name cache_probe --crate-type rlib --emit=link --out-dir . cache_probe.rs
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            Remove-Item -LiteralPath libcache_probe.rlib -ErrorAction Stop
+          }
+          sccache --show-stats
       - name: Install pinned dependencies
         run: |
           "Cache hits: pnpm=${{ steps.node.outputs.cache-hit }}, Rust=${{ steps.rust.outputs.cache-hit }}" >> $env:GITHUB_STEP_SUMMARY
