@@ -146,6 +146,32 @@ describe("AddProviderDialog", () => {
     };
   });
 
+  it("keeps quick import above the picker and preserves its draft on back", async () => {
+    mockHasPresetSelector = true;
+    render(
+      <AddProviderDialog
+        open
+        appId="opencode"
+        onOpenChange={vi.fn()}
+        onSubmit={vi.fn()}
+        quickImport={<input aria-label="quick draft" />}
+      />,
+    );
+    const draft = screen.getByLabelText("quick draft");
+    const pick = await screen.findByText("pick-preset");
+    expect(
+      draft.compareDocumentPosition(pick) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.change(draft, { target: { value: "example" } });
+    fireEvent.click(pick);
+    expect(draft).not.toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "providerPreset.backToPick" }),
+    );
+    expect(draft).toBeVisible();
+    expect(draft).toHaveValue("example");
+  });
+
   it("opens without a fade while Claude's live base loads, then shows the picker", async () => {
     let resolveView!: (view: ProviderEditorView) => void;
     vi.spyOn(providersApi, "getEditorView").mockReturnValue(

@@ -53,6 +53,7 @@ interface AddProviderDialogProps {
   ) => Promise<void> | void;
   /** 从供应商页哪一格打开的，见 ProviderForm 的同名参数 */
   modeView?: AppMode;
+  quickImport?: React.ReactNode;
   /** 点击官方登录预设时统一跳转到授权中心并定位到对应分组 */
   onOpenAuthCenter?: (target: AuthCenterTarget) => void;
 }
@@ -63,6 +64,7 @@ export function AddProviderDialog({
   appId,
   onSubmit,
   modeView,
+  quickImport,
   onOpenAuthCenter,
 }: AddProviderDialogProps) {
   const { t } = useTranslation();
@@ -597,7 +599,7 @@ export function AddProviderDialog({
   return (
     <FullScreenPanel
       isOpen={open}
-      trackUnsavedChanges={step === "form" && !accountLogin}
+      trackUnsavedChanges={step === "form" ? !accountLogin : !!quickImport}
       title={t("provider.addNewProvider")}
       subtitle={
         stackLayout
@@ -623,8 +625,16 @@ export function AddProviderDialog({
       }
     >
       <PresetStepContext.Provider value={stepState}>
+        {quickImport && (
+          <div hidden={step !== "pick"} className="shrink-0">
+            {quickImport}
+          </div>
+        )}
         {step === "pick" && (
-          <div ref={setPickerHost} className="min-h-0 flex-1" />
+          <div
+            ref={setPickerHost}
+            className={quickImport ? "min-h-80 flex-1" : "min-h-0 flex-1"}
+          />
         )}
         <div className={step === "pick" ? "hidden" : undefined}>
           {waitingForClaudeBase ? (

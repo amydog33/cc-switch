@@ -21,7 +21,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Zap,
 } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Provider, VisibleApps } from "@/types";
@@ -286,11 +285,11 @@ function App() {
   const [cardView, setCardView] = useState(
     () => localStorage.getItem("cc-switch-provider-view") === "cards",
   );
-  const [quickImport, setQuickImport] = useState<Promise<string> | null>(null);
+  const [importClipboard, setImportClipboard] =
+    useState<Promise<string> | null>(null);
   useEffect(() => {
-    if (activeApp !== "opencode" || currentView !== "providers")
-      setQuickImport(null);
-  }, [activeApp, currentView]);
+    if (!isAddOpen || activeApp !== "opencode") setImportClipboard(null);
+  }, [isAddOpen, activeApp]);
   const [refreshingOpenCode, setRefreshingOpenCode] = useState(false);
   const refreshOpenCode = async () => {
     if (refreshingOpenCode) return;
@@ -462,6 +461,13 @@ function App() {
   const currentModeView =
     providerModeView?.app === activeApp ? providerModeView.view : undefined;
   const openAddProvider = (modeView: AppMode | undefined) => {
+    // Start reading during the click gesture, before loading the add panel.
+    if (activeApp === "opencode") {
+      setImportClipboard(
+        navigator.clipboard?.readText?.().catch(() => "") ??
+          Promise.resolve(""),
+      );
+    }
     setFormModeView(modeView);
     setIsAddOpen(true);
   };
@@ -1025,7 +1031,6 @@ function App() {
   // 添加 / 编辑 / 用量脚本面板只盖住内容区，侧栏还能点。离开当前页就把它们关掉：
   // 面板的 appId 跟着 activeApp 走，开着切应用会把 A 应用的供应商保存进 B 应用
   const closeProviderPanels = () => {
-    setQuickImport(null);
     setIsAddOpen(false);
     editProviderStore.close();
     setUsageProvider(null);
@@ -1595,8 +1600,7 @@ function App() {
       variant="app"
       icon={<AppGlyph app={activeApp} size={20} badgeClassName="bg-app" />}
       title={APP_DISPLAY_NAME[activeApp]}
-      truncateTitle={currentView === "providers"}
-      className={currentView === "providers" ? "gap-2" : undefined}
+      truncateTitle={currentView === "providers" && Boolean(modeAppId)}
       titleExtra={
         currentView === "providers" && modeAppId ? (
           <div
@@ -1632,21 +1636,6 @@ function App() {
               {t("appPage.webUi")}
               <ExternalLink className="h-3.5 w-3.5" />
             </Button>
-          )}
-          {currentView === "providers" && (
-            <HoverTip content={t("provider.addProvider")}>
-              <Button
-                variant="quiet"
-                size="icon-compact"
-                className="h-8 w-8"
-                data-tour="add-provider"
-                aria-label={t("provider.addProvider")}
-                aria-haspopup="dialog"
-                onClick={() => openAddProvider(currentModeView)}
-              >
-                <Plus className="h-[18px] w-[18px]" />
-              </Button>
-            </HoverTip>
           )}
           {currentView === "providers" && activeApp === "opencode" && (
             <HoverTip content={t("common.refresh")}>
@@ -1684,16 +1673,11 @@ function App() {
                 </Button>
               </HoverTip>
             )}
-          {currentView === "hermesMemory" && (
-            <Suspense fallback={null}>
-              <HermesMemorySaveButton />
-            </Suspense>
-          )}
           {currentView === "providers" && (
             <SegmentedControl<"list" | "cards">
               aria-label={t("provider.viewMode")}
               size="sm"
-              className="h-control shrink-0 [&>span]:bg-action [&>button[aria-pressed=true]]:text-action-fg"
+              className="h-control shrink-0"
               value={cardView ? "cards" : "list"}
               onValueChange={(view) => {
                 setCardView(view === "cards");
@@ -1721,25 +1705,23 @@ function App() {
               ]}
             />
           )}
-          {appMenu}
-          {currentView === "providers" && activeApp === "opencode" && (
+          {currentView === "providers" && (
             <Button
               variant="solid"
               size="regular"
-              className="shrink-0 px-3"
-              aria-label={t("opencode.quickImport.title")}
-              onClick={() => {
-                // WebView2 requires a user gesture; start reading before loading the page.
-                setQuickImport(
-                  navigator.clipboard?.readText?.().catch(() => "") ??
-                    Promise.resolve(""),
-                );
-              }}
+              data-tour="add-provider"
+              onClick={() => openAddProvider(currentModeView)}
             >
-              <Zap className="h-4 w-4" />
-              {t("opencode.quickImport.title")}
+              <Plus className="h-4 w-4" />
+              {t("provider.addProvider")}
             </Button>
           )}
+          {currentView === "hermesMemory" && (
+            <Suspense fallback={null}>
+              <HermesMemorySaveButton />
+            </Suspense>
+          )}
+          {appMenu}
         </>
       }
     />
@@ -2147,15 +2129,6 @@ function App() {
       </div>
 
       <Suspense fallback={null}>
-        {quickImport &&
-          currentView === "providers" &&
-          activeApp === "opencode" && (
-            <OpenCodeQuickImport
-              clipboard={quickImport}
-              onSubmit={addProvider}
-              onClose={() => setQuickImport(null)}
-            />
-          )}
         {(isAddOpen || hasOpenedAdd) && (
           <AddProviderDialog
             open={isAddOpen}
@@ -2163,6 +2136,16 @@ function App() {
             appId={activeApp}
             onSubmit={addProvider}
             modeView={formModeView}
+            quickImport={
+              isAddOpen &&
+              activeApp === "opencode" && (
+                <OpenCodeQuickImport
+                  clipboard={importClipboard}
+                  onSubmit={addProvider}
+                  onClose={() => setIsAddOpen(false)}
+                />
+              )
+            }
             onOpenAuthCenter={handleOpenAuthCenter}
           />
         )}

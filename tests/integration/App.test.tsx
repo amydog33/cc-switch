@@ -98,9 +98,16 @@ vi.mock("@/components/providers/ProviderList", () => ({
 }));
 
 vi.mock("@/components/providers/AddProviderDialog", () => ({
-  AddProviderDialog: ({ open, onOpenChange, onSubmit, appId }: any) =>
+  AddProviderDialog: ({
+    open,
+    onOpenChange,
+    onSubmit,
+    appId,
+    quickImport,
+  }: any) =>
     open ? (
       <div data-testid="add-provider-dialog">
+        {quickImport}
         <button
           onClick={() =>
             onSubmit({
@@ -278,23 +285,14 @@ describe("App integration with MSW", () => {
     const add = screen.getByRole("button", {
       name: /^(添加供应商|Add provider|provider.addProvider)$/i,
     });
-    const quickImport = screen.getByRole("button", {
-      name: /快速导入|quick import|quickImport.title/i,
-    });
-    expect(add).toHaveAttribute("data-tour", "add-provider");
-    const viewGroup = screen.getByRole("group", {
-      name: /供应商视图|Provider view|provider.viewMode/i,
-    });
-    expect(quickImport).toHaveClass("bg-action");
-    expect(viewGroup.parentElement?.lastElementChild).toBe(quickImport);
-    expect(quickImport.previousElementSibling).toHaveAttribute(
-      "aria-haspopup",
-      "menu",
-    );
     expect(
-      listButton.compareDocumentPosition(quickImport) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      screen.queryByRole("button", {
+        name: /快速导入|quick import|quickImport.title/i,
+      }),
+    ).not.toBeInTheDocument();
+    expect(add).toHaveAttribute("data-tour", "add-provider");
+    expect(add).toHaveClass("bg-action");
+    expect(add.nextElementSibling).toHaveAttribute("aria-haspopup", "menu");
     fireEvent.click(cardsButton);
     expect(cardsButton).toHaveAttribute("aria-pressed", "true");
     expect(listButton).toHaveAttribute("aria-pressed", "false");
@@ -315,7 +313,7 @@ describe("App integration with MSW", () => {
     expect(localStorage.getItem("cc-switch-provider-view")).toBe("list");
   }, 30000);
 
-  it("imports from the OpenCode toolbar through native add and refreshes the list and tray", async () => {
+  it("imports from the OpenCode add panel through native add and refreshes the list and tray", async () => {
     localStorage.setItem("cc-switch-last-app", "opencode");
     const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
     const readText = vi.fn().mockResolvedValue(
@@ -338,7 +336,7 @@ describe("App integration with MSW", () => {
       const { default: App } = await import("@/App");
       const { client } = renderApp(App);
       const button = await screen.findByRole("button", {
-        name: /快速导入|quick import|quickImport.title/i,
+        name: /^(添加供应商|Add provider|provider.addProvider)$/i,
       });
       expect(readText).not.toHaveBeenCalled();
       fireEvent.click(button);

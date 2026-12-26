@@ -11,6 +11,7 @@ import { http, HttpResponse } from "msw";
 import { providersApi } from "@/lib/api/providers";
 import * as modelFetch from "@/lib/api/model-fetch";
 import OpenCodeQuickImport from "@/components/providers/OpenCodeQuickImport";
+import { AddProviderDialog } from "@/components/providers/AddProviderDialog";
 import {
   emptyDraft,
   mergeDraft,
@@ -223,30 +224,47 @@ const fetchList = () =>
   );
 afterEach(() => vi.restoreAllMocks());
 
-describe("OpenCode quick import dialog", () => {
-  it("opens as a content page and lets a third-party preset replace the draft", async () => {
-    show();
-    await screen.findByDisplayValue(example.name);
+describe("OpenCode inline quick import", () => {
+  it("renders above the official picker and preserves the draft on back", async () => {
+    const client = createTestQueryClient();
+    const onSubmit = vi.fn();
+    render(
+      <QueryClientProvider client={client}>
+        <AddProviderDialog
+          open
+          appId="opencode"
+          onOpenChange={vi.fn()}
+          onSubmit={onSubmit}
+          quickImport={
+            <OpenCodeQuickImport
+              clipboard={Promise.resolve(JSON.stringify(example))}
+              onSubmit={onSubmit}
+              onClose={vi.fn()}
+            />
+          }
+        />
+      </QueryClientProvider>,
+    );
+    const name = await screen.findByDisplayValue(example.name);
+    expect(
+      screen.getByRole("region", { name: "opencode.quickImport.title" }),
+    ).toContainElement(name);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-
-    const search = screen.getByRole("searchbox", {
-      name: "providerPreset.searchAriaLabel",
-    });
+    const search = await screen.findByLabelText(
+      "providerPreset.searchAriaLabel",
+    );
+    expect(
+      name.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(name).toHaveFocus();
     fireEvent.change(search, { target: { value: "TokenPlus" } });
-    const preset = await screen.findByRole("button", { name: "TokenPlus" });
-    fireEvent.click(preset);
-
-    expect(screen.getByLabelText("deeplink.providerName")).toHaveValue(
-      "TokenPlus",
-    );
-    expect(screen.getByLabelText("opencode.baseUrl")).toHaveValue(
-      "https://api.tokenplus.cn/v1",
-    );
-    expect(screen.getByLabelText("API Key")).toHaveValue("");
-    expect(screen.getByLabelText("deeplink.apiFormat")).toHaveTextContent(
-      "OpenAI Chat Completions",
-    );
-  });
+    fireEvent.click(await screen.findByText("TokenPlus"));
+    expect(name).not.toBeVisible();
+    fireEvent.click(screen.getByLabelText("providerPreset.backToPick"));
+    expect(name).toBeVisible();
+    expect(name).toHaveValue(example.name);
+    expect(onSubmit).not.toHaveBeenCalled();
+  }, 15000);
 
   it("ignores the previous model list when the connection has changed", async () => {
     let finish!: (models: modelFetch.FetchedModel[]) => void;

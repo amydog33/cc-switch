@@ -242,7 +242,7 @@ export function ProviderPresetSelector({
 
 // ─── 图标块 ─────────────────────────────────────────────────────────────────
 
-export function PresetIconBox({ preset }: { preset?: AnyPreset }) {
+function PresetIconBox({ preset }: { preset?: AnyPreset }) {
   const { t } = useTranslation();
   if (preset?.icon) {
     return (
@@ -579,9 +579,11 @@ function PresetPicker({
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    // Leave initial focus in the quick import form. Ctrl+F still opens search.
+    if (appId === "opencode" && document.getElementById("qi-name")) return;
     const frame = requestAnimationFrame(() => searchRef.current?.focus());
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [appId]);
 
   // ⌘F / Ctrl+F 回到搜索框（捕获阶段，别让后面供应商列表的同名快捷键接到）
   useEffect(() => {
@@ -673,7 +675,7 @@ function PresetPicker({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 px-6 pb-3 pt-4">
+      <div className="shrink-0 px-6 pb-3 pt-4" data-unsaved-ignore="">
         <div className="relative">
           <Search
             className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3"
@@ -896,7 +898,7 @@ function CategoryButton({
   );
 }
 
-export function PresetRow({
+function PresetRow({
   icon,
   name,
   detail,
