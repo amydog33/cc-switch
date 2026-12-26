@@ -1648,28 +1648,6 @@ function App() {
             </HoverTip>
           )}
           {currentView === "providers" && activeApp === "opencode" && (
-            <Button
-              variant="quiet"
-              size="regular"
-              className="px-2"
-              aria-haspopup="dialog"
-              aria-label={t("opencode.quickImport.title")}
-              title={t("opencode.quickImport.title")}
-              onClick={() => {
-                // WebView2 requires a user gesture; start reading before loading the dialog.
-                setQuickImport(
-                  navigator.clipboard?.readText?.().catch(() => "") ??
-                    Promise.resolve(""),
-                );
-              }}
-            >
-              <Zap className="h-4 w-4" />
-              <span className="hidden md:inline">
-                {t("opencode.quickImport.title")}
-              </span>
-            </Button>
-          )}
-          {currentView === "providers" && activeApp === "opencode" && (
             <HoverTip content={t("common.refresh")}>
               <Button
                 variant="quiet"
@@ -1710,12 +1688,11 @@ function App() {
               <HermesMemorySaveButton />
             </Suspense>
           )}
-          {appMenu}
           {currentView === "providers" && (
             <SegmentedControl<"list" | "cards">
               aria-label={t("provider.viewMode")}
               size="sm"
-              className="h-control shrink-0 bg-orange-700 [&>span]:bg-action [&>span]:ring-1 [&>span]:ring-inset [&>span]:ring-white/70 [&>button]:text-white [&>button[aria-pressed=true]]:font-semibold"
+              className="h-control shrink-0 [&>span]:bg-action [&>button[aria-pressed=true]]:text-action-fg"
               value={cardView ? "cards" : "list"}
               onValueChange={(view) => {
                 setCardView(view === "cards");
@@ -1726,7 +1703,7 @@ function App() {
                   value: "list",
                   icon: List,
                   label: (
-                    <span className="sr-only md:not-sr-only">
+                    <span className="sr-only min-[960px]:not-sr-only">
                       {t("provider.listView")}
                     </span>
                   ),
@@ -1735,13 +1712,32 @@ function App() {
                   value: "cards",
                   icon: LayoutGrid,
                   label: (
-                    <span className="sr-only md:not-sr-only">
+                    <span className="sr-only min-[960px]:not-sr-only">
                       {t("provider.cardView")}
                     </span>
                   ),
                 },
               ]}
             />
+          )}
+          {appMenu}
+          {currentView === "providers" && activeApp === "opencode" && (
+            <Button
+              variant="solid"
+              size="regular"
+              className="shrink-0 px-3"
+              aria-label={t("opencode.quickImport.title")}
+              onClick={() => {
+                // WebView2 requires a user gesture; start reading before loading the page.
+                setQuickImport(
+                  navigator.clipboard?.readText?.().catch(() => "") ??
+                    Promise.resolve(""),
+                );
+              }}
+            >
+              <Zap className="h-4 w-4" />
+              {t("opencode.quickImport.title")}
+            </Button>
           )}
         </>
       }

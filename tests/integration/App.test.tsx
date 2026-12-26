@@ -282,18 +282,17 @@ describe("App integration with MSW", () => {
       name: /快速导入|quick import|quickImport.title/i,
     });
     expect(add).toHaveAttribute("data-tour", "add-provider");
-    expect(add.nextElementSibling).toBe(quickImport);
     const viewGroup = screen.getByRole("group", {
       name: /供应商视图|Provider view|provider.viewMode/i,
     });
-    expect(viewGroup).toHaveClass("bg-orange-700");
-    expect(viewGroup.parentElement?.lastElementChild).toBe(viewGroup);
-    expect(viewGroup.previousElementSibling).toHaveAttribute(
+    expect(quickImport).toHaveClass("bg-action");
+    expect(viewGroup.parentElement?.lastElementChild).toBe(quickImport);
+    expect(quickImport.previousElementSibling).toHaveAttribute(
       "aria-haspopup",
       "menu",
     );
     expect(
-      quickImport.compareDocumentPosition(listButton) &
+      listButton.compareDocumentPosition(quickImport) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     fireEvent.click(cardsButton);
