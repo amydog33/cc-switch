@@ -255,6 +255,81 @@ describe("App integration with MSW", () => {
     localStorage.removeItem("cc-switch-last-app");
   });
 
+  it("imports from the OpenCode toolbar through native add and refreshes the list and tray", async () => {
+    localStorage.setItem("cc-switch-last-app", "opencode");
+    const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    const readText = vi.fn().mockResolvedValue(
+      JSON.stringify({
+        name: "Quick example",
+        providerId: "测试-API",
+        endpoint: "https://example.com/v1",
+        apiKey: "example-only",
+        model: "demo",
+        headers: { "X-Demo": "yes" },
+      }),
+    );
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { readText },
+    });
+    const add = vi.spyOn(providersApi, "add");
+    const tray = vi.spyOn(providersApi, "updateTrayMenu");
+    try {
+      const { default: App } = await import("@/App");
+      const { client } = renderApp(App);
+      const button = await screen.findByRole("button", {
+        name: /快速导入|quick import|quickImport.title/i,
+      });
+      expect(readText).not.toHaveBeenCalled();
+      fireEvent.click(button);
+      expect(readText).toHaveBeenCalledOnce();
+      // The first open loads the real dialog, including the model picker, lazily.
+      await screen.findByDisplayValue("测试-api", {}, { timeout: 15000 });
+      expect(add).not.toHaveBeenCalled();
+      const invalidate = vi.spyOn(client, "invalidateQueries");
+      tray.mockClear();
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: /^(导入|import|deeplink.import)$/i,
+        }),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("provider-list")).toHaveTextContent(
+          "测试-api",
+        ),
+      );
+      expect(add).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "测试-api",
+          settingsConfig: {
+            npm: "@ai-sdk/openai-compatible",
+            options: {
+              baseURL: "https://example.com/v1",
+              apiKey: "example-only",
+              headers: { "X-Demo": "yes" },
+            },
+            models: { demo: { name: "demo" } },
+          },
+        }),
+        "opencode",
+        true,
+        undefined,
+      );
+      await waitFor(() =>
+        expect(screen.queryByDisplayValue("测试-api")).not.toBeInTheDocument(),
+      );
+      expect(tray).toHaveBeenCalled();
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: ["opencodeLiveProviderIds"],
+      });
+    } finally {
+      if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+      else Reflect.deleteProperty(navigator, "clipboard");
+      add.mockRestore();
+      tray.mockRestore();
+    }
+  }, 30000);
+
   it("refreshes OpenCode providers from disk without restarting", async () => {
     localStorage.setItem("cc-switch-last-app", "opencode");
     const sync = vi.spyOn(providersApi, "importOpenCodeFromLive");
@@ -285,6 +360,11 @@ describe("App integration with MSW", () => {
   it("covers basic provider flows via real hooks", async () => {
     const { default: App } = await import("@/App");
     renderApp(App);
+    expect(
+      screen.queryByRole("button", {
+        name: /快速导入|quick import|quickImport.title/i,
+      }),
+    ).not.toBeInTheDocument();
 
     await waitFor(() =>
       expect(screen.getByTestId("provider-list").textContent).toContain(

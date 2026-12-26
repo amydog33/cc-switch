@@ -38,13 +38,14 @@ jobs:
           tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq 'select(.draft == false and .prerelease == false) | .tag_name')
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           current=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // "v0.0.0"')
-          # Fork update between stable releases: 4.0.62 < 4.0.63-2 < 4.0.63.
-          if [[ "$current" == v4.0.63-2 ]]; then
+          # Fork update between stable releases: 4.0.63-2 < 4.0.63-3 < 4.0.63.
+          if [[ "$current" =~ ^v4\.0\.63-[12]$ ]]; then
             current=v4.0.62
-          elif [[ "$tag" == v4.0.62 && ( "$current" == v4.0.62 || "$current" == v4.0.63-1 ) ]]; then
-            echo "tag=v4.0.63-2" >> "$GITHUB_OUTPUT"
+          fi
+          if [[ "$tag" == v4.0.62 && "$current" == v4.0.62 ]]; then
+            echo "tag=v4.0.63-3" >> "$GITHUB_OUTPUT"
             exit 0
-          elif [[ "$current" == v4.0.63-1 ]]; then
+          elif [[ "$current" == v4.0.63-3 ]]; then
             current=v4.0.62
           fi
           [[ "$current" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -64,7 +65,7 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" == v4.0.63-2 ]]; then TAG=v4.0.62; fi
+          if [[ "$TAG" == v4.0.63-3 ]]; then TAG=v4.0.62; fi
           git fetch --no-tags "https://github.com/$UPSTREAM.git" "refs/tags/$TAG"
           upstream=$(git rev-parse 'FETCH_HEAD^{commit}')
           if ! git merge-base --is-ancestor "$upstream" HEAD; then
@@ -77,6 +78,7 @@ jobs:
             ("v" + .version == $tag) and .plugins.updater.pubkey == $key and .plugins.updater.endpoints == [$endpoint]
           ' src-tauri/tauri.conf.json
           grep -q 'opencode.hanProviderKeyHint' src/components/providers/forms/ProviderForm.tsx
+          grep -q 'OpenCodeQuickImport' src/App.tsx
           grep -q 'amydog33/cc-switch/releases/latest' src-tauri/src/commands/misc.rs
           if [[ -f .git/MERGE_HEAD ]]; then
             git commit -m "Merge CC Switch $TAG, keeping fork workflows"
@@ -122,7 +124,7 @@ jobs:
           rustc --version
           pnpm install --frozen-lockfile
       - name: Test OpenCode provider keys and update settings
-        run: pnpm exec vitest run tests/components/ProviderForm.opencodeNative.test.tsx tests/components/ProviderForm.validation.test.tsx tests/components/AboutSection.test.tsx tests/config/localeParity.test.ts
+        run: pnpm exec vitest run tests/components/OpenCodeQuickImport.test.tsx tests/components/ProviderForm.opencodeNative.test.tsx tests/components/ProviderForm.validation.test.tsx tests/components/AboutSection.test.tsx tests/config/localeParity.test.ts
       - name: Warm release dependencies without packaging or publishing
         if: needs.sync.outputs.tag == '' && steps.rust.outputs.cache-hit != 'true'
         run: pnpm tauri build --ci --no-bundle
@@ -130,10 +132,10 @@ jobs:
         if: needs.sync.outputs.tag != ''
         shell: pwsh
         run: |
-          if ($env:TAG -eq 'v4.0.63-2') {
+          if ($env:TAG -eq 'v4.0.63-3') {
             foreach ($file in @('src-tauri/tauri.conf.json','src-tauri/Cargo.toml','src-tauri/Cargo.lock','package.json')) {
               $text = Get-Content -LiteralPath $file -Raw -Encoding utf8
-              $text.Replace('"4.0.62"','"4.0.63-2"') | Set-Content -LiteralPath $file -NoNewline -Encoding utf8NoBOM
+              $text.Replace('"4.0.62"','"4.0.63-3"') | Set-Content -LiteralPath $file -NoNewline -Encoding utf8NoBOM
             }
           }
           '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Encoding utf8NoBOM fork-build.json
@@ -222,7 +224,7 @@ jobs:
           jq -n --arg version "${TAG#v}" --arg date "$(date -u +%FT%TZ)" \
             --arg signature "$(cat "assets/$msi.sig")" \
             --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$msi" \
-            '{version:$version,notes:("CC Switch v"+$version+" · OpenCode 导入确认窗口支持自定义中文供应商标识。"),pub_date:$date,platforms:{"windows-x86_64":{signature:$signature,url:$url}}}' > assets/latest.json
+            '{version:$version,notes:("CC Switch v"+$version+" · OpenCode 供应商页内置快速导入，支持剪贴板识别、中文标识、模型多选和自定义请求头。"),pub_date:$date,platforms:{"windows-x86_64":{signature:$signature,url:$url}}}' > assets/latest.json
           cd assets
           sha256sum *.msi *.zip > SHA256SUMS.txt
       - name: Publish one complete GitHub release
@@ -232,9 +234,9 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$SOURCE_SHA"
           base="$TAG"
-          if [[ "$TAG" == v4.0.63-2 ]]; then base=v4.0.62; fi
+          if [[ "$TAG" == v4.0.63-3 ]]; then base=v4.0.62; fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --latest \
             --title "CC Switch $TAG · 中文标识版 (Windows x64)" \
-            --notes "基于 [CC Switch $base](https://github.com/$UPSTREAM/releases/tag/$base)。OpenCode 原生导入确认窗口支持自定义中文标识，保留供应商列表刷新按钮。首次请安装 Windows.msi，之后可在应用内检查更新。便携版需手动更换。此为 amydog33 维护的非官方版本。" \
+            --notes "基于 [CC Switch $base](https://github.com/$UPSTREAM/releases/tag/$base)。在 OpenCode 供应商页点击「快速导入」，可识别剪贴板中的配置文本、JSON、TOML 和 CC Switch 链接，支持中文标识、模型多选、自定义请求头。导入后可在原生表单中编辑，列表自动刷新，无需 Python。首次请安装 Windows.msi，之后可在应用内检查更新。便携版需手动更换。此为 amydog33 维护的非官方版本。" \
             "assets/CC-Switch-$TAG-Windows.msi" "assets/CC-Switch-$TAG-Windows.msi.sig" \
             "assets/CC-Switch-$TAG-Windows-Portable.zip" assets/latest.json assets/SHA256SUMS.txt

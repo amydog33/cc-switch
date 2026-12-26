@@ -179,6 +179,7 @@ pub async fn fetch_models(
     api_format: Option<&str>,
     request_headers: Option<&BTreeMap<String, String>>,
     include_non_chat_models: bool,
+    same_origin_only: bool,
 ) -> Result<Vec<FetchedModel>, String> {
     let candidates = if api_format == Some("google-generative-ai")
         && models_url_override.is_none()
@@ -208,7 +209,27 @@ pub async fn fetch_models(
             "[ModelFetch] Trying endpoint: {}",
             crate::url_for_log_with_secrets(url, &known_secrets)
         );
-        let request = crate::proxy::http_client::get_for_url(url)
+        let client = if same_origin_only {
+            let origin = |address: &str| {
+                reqwest::Url::parse(address)
+                    .ok()
+                    .filter(|u| {
+                        matches!(u.scheme(), "http" | "https")
+                            && u.username().is_empty()
+                            && u.password().is_none()
+                            && u.fragment().is_none()
+                    })
+                    .map(|u| u.origin())
+                    .ok_or("Invalid model list URL")
+            };
+            if origin(url)? != origin(base_url)? {
+                return Err("Model list URL must match the provider origin".into());
+            }
+            crate::proxy::http_client::no_redirect_for_url(url)?
+        } else {
+            crate::proxy::http_client::get_for_url(url)
+        };
+        let request = client
             .get(url)
             .headers(headers.clone())
             .timeout(Duration::from_secs(FETCH_TIMEOUT_SECS));
@@ -229,7 +250,8 @@ pub async fn fetch_models(
 
             if let Some(cursor) = resp.next_cursor() {
                 if let Some(data) = resp.data.as_mut() {
-                    append_remaining_pages(url, &headers, cursor, data, &known_secrets).await;
+                    append_remaining_pages(&client, url, &headers, cursor, data, &known_secrets)
+                        .await;
                 }
             }
 
@@ -267,6 +289,7 @@ pub async fn fetch_models(
 /// 第一页的请求保持原样，不分页的供应商不受影响。中途失败就保留已拿到的部分：
 /// 列表不全也比整个报错有用。
 async fn append_remaining_pages(
+    client: &reqwest::Client,
     url: &str,
     headers: &HeaderMap,
     mut cursor: String,
@@ -280,7 +303,7 @@ async fn append_remaining_pages(
 
     for _ in 0..MAX_EXTRA_PAGES {
         let page = loop {
-            match fetch_page(url, headers, &cursor, limit, deadline).await {
+            match fetch_page(client, url, headers, &cursor, limit, deadline).await {
                 Ok(page) => break page,
                 Err(PageError::Rejected(status)) => {
                     if let Some(smaller) = limits.next() {
@@ -330,6 +353,7 @@ enum PageError {
 }
 
 async fn fetch_page(
+    client: &reqwest::Client,
     url: &str,
     headers: &HeaderMap,
     after_id: &str,
@@ -338,7 +362,7 @@ async fn fetch_page(
 ) -> Result<ModelsResponse, PageError> {
     let page_url =
         build_page_url(url, after_id, limit).map_err(|e| PageError::Failed(e.to_string()))?;
-    let response = crate::proxy::http_client::get_for_url(url)
+    let response = client
         .get(page_url)
         .headers(headers.clone())
         .timeout(deadline.saturating_duration_since(Instant::now()))
@@ -1112,13 +1136,34 @@ mod tests {
         (base, queries)
     }
 
-    async fn fetch_ids(base: &str, models_url: Option<&str>) -> Vec<String> {
-        fetch_models(base, "key", false, models_url, None, None, None, false)
+    async fn fetch_ids(base: &str, url: Option<&str>) -> Vec<String> {
+        fetch_models(base, "key", false, url, None, None, None, false, false)
             .await
             .unwrap()
             .into_iter()
             .map(|m| m.id)
             .collect()
+    }
+
+    #[tokio::test]
+    async fn quick_import_rejects_cross_origin_overrides_and_redirects() {
+        use axum::{response::Redirect, routing::get, Router};
+        let app = Router::new().route(
+            "/v1/models",
+            get(|| async { Redirect::temporary("/redirected") }),
+        );
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let other = Some("http://127.0.0.1:1/models");
+        let error = fetch_models(&base, "test", false, other, None, None, None, false, true)
+            .await
+            .unwrap_err();
+        assert!(error.contains("origin"));
+        let error = fetch_models(&base, "test", false, None, None, None, None, false, true)
+            .await
+            .unwrap_err();
+        assert!(error.contains("307"));
     }
 
     #[tokio::test]

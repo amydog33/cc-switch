@@ -19,6 +19,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Zap,
 } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import type { Provider, VisibleApps } from "@/types";
@@ -156,6 +157,9 @@ import {
 // and secondary pages are loaded when the user first opens them.
 const loadAddProviderDialog = () =>
   import("@/components/providers/AddProviderDialog");
+const OpenCodeQuickImport = lazy(
+  () => import("@/components/providers/OpenCodeQuickImport"),
+);
 const AddProviderDialog = lazy(() =>
   loadAddProviderDialog().then((m) => ({
     default: m.AddProviderDialog,
@@ -276,6 +280,11 @@ function App() {
   }, []);
   // 供应商搜索面板：页头按钮和 ⌘F 都能打开；换应用或离开供应商页就收起
   const [providerSearchOpen, setProviderSearchOpen] = useState(false);
+  const [quickImport, setQuickImport] = useState<Promise<string> | null>(null);
+  useEffect(() => {
+    if (activeApp !== "opencode" || currentView !== "providers")
+      setQuickImport(null);
+  }, [activeApp, currentView]);
   const [refreshingOpenCode, setRefreshingOpenCode] = useState(false);
   const refreshOpenCode = async () => {
     if (refreshingOpenCode) return;
@@ -1617,6 +1626,28 @@ function App() {
             </Button>
           )}
           {currentView === "providers" && activeApp === "opencode" && (
+            <Button
+              variant="quiet"
+              size="regular"
+              className="px-2"
+              aria-haspopup="dialog"
+              aria-label={t("opencode.quickImport.title")}
+              title={t("opencode.quickImport.title")}
+              onClick={() => {
+                // WebView2 requires a user gesture; start reading before loading the dialog.
+                setQuickImport(
+                  navigator.clipboard?.readText?.().catch(() => "") ??
+                    Promise.resolve(""),
+                );
+              }}
+            >
+              <Zap className="h-4 w-4" />
+              <span className="hidden md:inline">
+                {t("opencode.quickImport.title")}
+              </span>
+            </Button>
+          )}
+          {currentView === "providers" && activeApp === "opencode" && (
             <HoverTip content={t("common.refresh")}>
               <Button
                 variant="quiet"
@@ -2075,6 +2106,15 @@ function App() {
       </div>
 
       <Suspense fallback={null}>
+        {quickImport &&
+          currentView === "providers" &&
+          activeApp === "opencode" && (
+            <OpenCodeQuickImport
+              clipboard={quickImport}
+              onSubmit={addProvider}
+              onClose={() => setQuickImport(null)}
+            />
+          )}
         {(isAddOpen || hasOpenedAdd) && (
           <AddProviderDialog
             open={isAddOpen}

@@ -2213,6 +2213,18 @@
     "toggleModelDetails": "Toggle model details",
     "providerKey": "Provider Key",
     "providerKeyPlaceholder": "my-provider",
+    "quickImport": {
+      "title": "Quick import",
+      "read": "Read clipboard again",
+      "hint": "Paste provider text, JSON, TOML or a CC Switch link here, or fill in the fields.",
+      "review": "Filled from clipboard. Check the endpoint and models before importing.",
+      "noMatch": "Could not read this configuration. Paste one provider or enter it manually.",
+      "auto": "Leave blank to generate",
+      "models": "Fetch models or enter comma-separated IDs",
+      "catalog": "Model list URL",
+      "origin": "The model list must use the same protocol, host and port as the base URL.",
+      "badHeaders": "Remove unnamed, duplicate or invalid request headers."
+    },
     "providerKeyHint": "Unique identifier in config file. Use lowercase letters, numbers, and hyphens only.",
     "hanProviderKeyHint": "Use Chinese characters, lowercase English letters and digits, separated by single hyphens if needed, e.g. 星驰-01.",
     "providerKeyLockedHint": "This provider has already been added to the app config, so its key can no longer be changed.",

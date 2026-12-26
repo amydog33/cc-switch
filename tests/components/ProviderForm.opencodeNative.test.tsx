@@ -3,6 +3,10 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { ProviderForm } from "@/components/providers/forms/ProviderForm";
+import {
+  emptyDraft,
+  quickProvider,
+} from "@/components/providers/forms/helpers/openCodeQuickImport";
 import { expectSaveBlocked } from "../utils/saveBlocked";
 import { createTestQueryClient } from "../utils/testQueryClient";
 import { server } from "../msw/server";
@@ -59,6 +63,41 @@ function renderNativeForm(
 }
 
 describe("native OpenCode provider form", () => {
+  it("opens a quick import in the regular visual editor and preserves its headers on save", async () => {
+    const input = quickProvider(
+      {
+        ...emptyDraft,
+        providerId: "测试-api",
+        name: "Demo",
+        endpoint: "https://example.com/v1",
+        apiKey: "example-only",
+        headers: { "X-Test": "a" },
+        model: "demo, other",
+        format: "openai_responses",
+      },
+      true,
+    );
+    const { client, onSubmit } = renderNativeForm(
+      input.settingsConfig,
+      false,
+      input.providerKey,
+    );
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    expect(document.getElementById("opencode-npm")).toBeInTheDocument();
+    fireEvent.change(document.getElementById("opencode-baseurl")!, {
+      target: { value: "https://example.com/edited/v1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "save-provider" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(JSON.parse(onSubmit.mock.calls[0][0].settingsConfig)).toEqual({
+      ...input.settingsConfig,
+      options: {
+        ...input.settingsConfig.options,
+        baseURL: "https://example.com/edited/v1",
+      },
+    });
+  });
+
   it.each([true, false])(
     "saves a legacy Unicode V1 ID unchanged (live: %s)",
     async (live) => {

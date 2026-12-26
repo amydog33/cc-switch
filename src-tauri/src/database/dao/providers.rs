@@ -416,6 +416,19 @@ impl Database {
     }
 
     pub fn save_provider(&self, app_type: &AppType, provider: &Provider) -> Result<(), AppError> {
+        self.save_provider_row(app_type, provider, false)
+    }
+
+    pub(crate) fn insert_opencode_provider(&self, provider: &Provider) -> Result<(), AppError> {
+        self.save_provider_row(&AppType::OpenCode, provider, true)
+    }
+
+    fn save_provider_row(
+        &self,
+        app_type: &AppType,
+        provider: &Provider,
+        insert_only: bool,
+    ) -> Result<(), AppError> {
         let mut conn = lock_conn!(self.conn);
         let tx = conn
             .transaction()
@@ -435,6 +448,12 @@ impl Database {
             .ok();
 
         let is_update = existing.is_some();
+        if insert_only && is_update {
+            return Err(AppError::InvalidInput(format!(
+                "opencode provider key '{}' already exists",
+                provider.id
+            )));
+        }
         let (is_current, in_failover_queue) = match existing {
             Some((current, queued, stored_meta)) => {
                 // Metadata contains HashMaps (headers/model routes), whose key

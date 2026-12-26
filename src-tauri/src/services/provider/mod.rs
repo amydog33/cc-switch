@@ -6560,6 +6560,19 @@ impl ProviderService {
             return Ok(ProviderMutationResult::UNCHANGED);
         }
 
+        // OpenCode IDs are user-chosen. Guard the insert in both the database
+        // transaction and the live file edit, including unrecognized V2 entries.
+        if app_type == AppType::OpenCode
+            && !matches!(provider.category.as_deref(), Some("omo") | Some("omo-slim"))
+        {
+            if !add_to_live {
+                let live = crate::opencode_config::read_opencode_config()?;
+                crate::opencode_config::ensure_provider_key_free(&live, &provider.id)?;
+            }
+            return Self::save_opencode(state, &provider, None, add_to_live, true)
+                .map(ProviderMutationResult::additive);
+        }
+
         // 累加式写 live 失败（如配置文件解析不了）时要撤回这一行，先记下原来的
         let existing_row = if app_type.spec().additive {
             state.db.get_provider_by_id(&provider.id, &app_type)?
@@ -7417,11 +7430,12 @@ impl ProviderService {
                 return Ok(ProviderMutationResult::UNCHANGED);
             }
             if app_type == AppType::OpenCode {
-                return Self::update_opencode(
+                return Self::save_opencode(
                     state,
                     &provider,
                     existing_provider.as_ref(),
                     live_config_managed,
+                    false,
                 )
                 .map(ProviderMutationResult::additive);
             }
@@ -7575,20 +7589,30 @@ impl ProviderService {
     /// 已托管进 live 的那家先存行、再写 opencode.json；写失败就把行恢复原样（行是本次才建的
     /// 就删掉），数据库卡片不会和 live 文件失步（同 [`Self::update_codex`] 的失败语义）。其余
     /// 只存行。
-    fn update_opencode(
+    fn save_opencode(
         state: &AppState,
         provider: &Provider,
         existing: Option<&Provider>,
         live_config_managed: bool,
+        insert_only: bool,
     ) -> Result<bool, AppError> {
         let app_type = AppType::OpenCode;
-        state.db.save_provider(&app_type, provider)?;
+        if insert_only {
+            state.db.insert_opencode_provider(provider)?;
+        } else {
+            state.db.save_provider(&app_type, provider)?;
+        }
         // 记下本次写入后的行：回滚前再读一次，两行不一致就是有并发更新落在我们的写入之后。
         let written = state.db.get_provider_by_id(&provider.id, &app_type)?;
         if !live_config_managed {
             return Ok(true);
         }
-        if let Err(error) = write_live_for_state(state, &app_type, provider) {
+        let result = if insert_only {
+            live::insert_opencode_snapshot(provider)
+        } else {
+            write_live_for_state(state, &app_type, provider)
+        };
+        if let Err(error) = result {
             match Self::rollback_failed_update_row(state, written.as_ref(), existing, &provider.id)
             {
                 Ok(true) => {}

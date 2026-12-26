@@ -26,6 +26,8 @@ export interface FetchedModel {
 }
 
 export interface ModelFetchOptions {
+  /** Clipboard imports must not forward credentials across origins or redirects. */
+  sameOriginOnly?: boolean;
   apiFormat?: string;
   requestHeaders?: Record<string, string>;
   /** 保留中转标成图片 / 视频 / 向量的模型（默认滤掉，见 #10026）。 */
@@ -94,7 +96,7 @@ export async function fetchModelsForConfig(
   customUserAgent?: string,
   options?: ModelFetchOptions,
 ): Promise<FetchedModel[]> {
-  if (!modelsUrl) {
+  if (!modelsUrl && !options?.sameOriginOnly) {
     try {
       const endpoint = new URL(baseUrl);
       if (
@@ -123,6 +125,7 @@ export async function fetchModelsForConfig(
     }
   }
   return invoke("fetch_models_for_config", {
+    ...(options?.sameOriginOnly && { sameOriginOnly: true }),
     baseUrl,
     apiKey,
     isFullUrl,

@@ -2213,6 +2213,18 @@
     "toggleModelDetails": "展开或收起模型详情",
     "providerKey": "供应商标识",
     "providerKeyPlaceholder": "my-provider",
+    "quickImport": {
+      "title": "快速导入",
+      "read": "重新读取剪贴板",
+      "hint": "按 Ctrl+V 粘贴配置文本、JSON、TOML 或 CC Switch 链接，也可手动填写。",
+      "review": "已从剪贴板填入配置。请核对接口地址和模型后再导入。",
+      "noMatch": "无法识别这份配置。请粘贴单个供应商的配置或手动填写。",
+      "auto": "留空自动生成",
+      "models": "手动填写或获取模型列表，多个 ID 用逗号分隔",
+      "catalog": "模型列表地址",
+      "origin": "模型列表地址必须与 Base URL 使用相同的协议、主机和端口。",
+      "badHeaders": "请检查请求头，移除未命名、重复或无效的条目。"
+    },
     "providerKeyHint": "配置文件中的唯一标识符，只能使用小写字母、数字和连字符",
     "hanProviderKeyHint": "可使用汉字、小写英文字母和数字，分段时用单个连字符，例如「星驰-01」。",
     "providerKeyLockedHint": "该供应商已添加到应用配置中，供应商标识不可修改",

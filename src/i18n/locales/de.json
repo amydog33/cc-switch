@@ -2213,6 +2213,18 @@
     "toggleModelDetails": "Modelldetails ein-/ausblenden",
     "providerKey": "Anbieterschlüssel",
     "providerKeyPlaceholder": "my-provider",
+    "quickImport": {
+      "title": "Schnellimport",
+      "read": "Zwischenablage lesen",
+      "hint": "Text, JSON, TOML oder einen CC Switch-Link einfügen oder die Felder ausfüllen.",
+      "review": "Aus der Zwischenablage übernommen. Vor dem Import Adresse und Modelle prüfen.",
+      "noMatch": "Konfiguration nicht erkannt. Einen einzelnen Anbieter einfügen oder manuell eingeben.",
+      "auto": "Leer lassen für automatische Vergabe",
+      "models": "Modelle abrufen oder IDs durch Kommas trennen",
+      "catalog": "URL der Modellliste",
+      "origin": "Protokoll, Host und Port der Modellliste müssen mit der Basis-URL übereinstimmen.",
+      "badHeaders": "Unbenannte, doppelte oder ungültige Anfrageheader entfernen."
+    },
     "providerKeyHint": "Eindeutiger Bezeichner in der Konfigurationsdatei. Verwenden Sie nur Kleinbuchstaben, Ziffern und Bindestriche.",
     "hanProviderKeyHint": "Chinesische Schriftzeichen, englische Kleinbuchstaben und Ziffern sind erlaubt. Teile mit einem einzelnen Bindestrich trennen, z. B. 星驰-01.",
     "providerKeyLockedHint": "Dieser Anbieter wurde bereits zur App-Konfiguration hinzugefügt, daher kann sein Schlüssel nicht mehr geändert werden.",

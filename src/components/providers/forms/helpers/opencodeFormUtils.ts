@@ -23,6 +23,9 @@ export const GEMINI_DEFAULT_CONFIG = JSON.stringify(
 );
 
 export const OPENCODE_DEFAULT_NPM = "@ai-sdk/openai-compatible";
+// Only OpenCode supports Han characters in provider keys.
+export const OPENCODE_KEY =
+  /^[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*$/u;
 export const OPENCODE_DEFAULT_CONFIG = JSON.stringify(
   {
     npm: OPENCODE_DEFAULT_NPM,

@@ -2145,6 +2145,18 @@
     "toggleModelDetails": "Model ayrıntılarını değiştir",
     "providerKey": "Sağlayıcı Anahtarı",
     "providerKeyPlaceholder": "my-provider",
+    "quickImport": {
+      "title": "Hızlı içe aktar",
+      "read": "Panoyu tekrar oku",
+      "hint": "Ayar metnini, JSON, TOML veya CC Switch bağlantısını yapıştırın ya da alanları doldurun.",
+      "review": "Panodan dolduruldu. İçe aktarmadan önce adresi ve modelleri kontrol edin.",
+      "noMatch": "Ayarlar tanınamadı. Tek bir sağlayıcı yapıştırın veya elle girin.",
+      "auto": "Otomatik oluşturmak için boş bırakın",
+      "models": "Modelleri getirin veya kimlikleri virgülle ayırın",
+      "catalog": "Model listesi URL'si",
+      "origin": "Model listesi ile temel URL aynı protokolü, sunucuyu ve bağlantı noktasını kullanmalıdır.",
+      "badHeaders": "Adsız, yinelenen veya geçersiz istek başlıklarını kaldırın."
+    },
     "providerKeyHint": "Yapılandırma dosyasındaki benzersiz tanımlayıcı. Yalnızca küçük harf, rakam ve kısa çizgi kullanın.",
     "hanProviderKeyHint": "Çince karakterler, küçük İngilizce harfler ve rakamlar kullanın. Bölümleri tek kısa çizgiyle ayırın. Örnek: 星驰-01.",
     "providerKeyLockedHint": "Bu sağlayıcı zaten uygulama yapılandırmasına eklendiğinden anahtarı artık değiştirilemez.",

@@ -2213,6 +2213,18 @@
     "toggleModelDetails": "展開或收合模型詳細資料",
     "providerKey": "供應商標識",
     "providerKeyPlaceholder": "my-provider",
+    "quickImport": {
+      "title": "快速匯入",
+      "read": "重新讀取剪貼簿",
+      "hint": "按 Ctrl+V 貼上設定文字、JSON、TOML 或 CC Switch 連結，也可手動填寫。",
+      "review": "已從剪貼簿填入設定。請核對網址和模型後再匯入。",
+      "noMatch": "無法辨識這份設定。請貼上單一供應商的設定或手動填寫。",
+      "auto": "留空自動產生",
+      "models": "手動填寫或取得模型清單，多個 ID 請用逗號分隔",
+      "catalog": "模型清單網址",
+      "origin": "模型清單網址必須與 Base URL 使用相同的通訊協定、主機和連接埠。",
+      "badHeaders": "請移除未命名、重複或無效的請求標頭。"
+    },
     "providerKeyHint": "設定檔中的唯一識別碼，只能使用小寫字母、數字和連字號",
     "hanProviderKeyHint": "可使用漢字、小寫英文字母和數字，分段時用單一連字號，例如「星馳-01」。",
     "providerKeyLockedHint": "該供應商已新增至應用程式設定中，供應商標識不可修改",

@@ -217,6 +217,7 @@ import {
   hasLegacyOpencodeDefinition,
   hasNativeOpencodeDefinition,
   isNativeOpencodeConfig,
+  OPENCODE_KEY,
 } from "./helpers/opencodeFormUtils";
 import { normalizeProviderKey } from "./helpers/providerKey";
 import { HERMES_DEFAULT_CONFIG } from "./hooks/useHermesFormState";
@@ -369,8 +370,6 @@ const asRecord = (value: unknown): Record<string, unknown> =>
     : {};
 
 const KEBAB_KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-// Keep the other editors on KEBAB_KEY; only OpenCode also accepts Han characters.
-const OPENCODE_KEY = /^[a-z0-9\p{Script=Han}]+(?:-[a-z0-9\p{Script=Han}]+)*$/u;
 // ZCode 的 providerId 允许字母、数字、连字符、冒号、下划线
 const ZCODE_KEY = /^[a-zA-Z0-9:_-]+$/;
 const isJson = (text: string) => {

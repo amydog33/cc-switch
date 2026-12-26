@@ -516,8 +516,43 @@ pub fn set_provider(id: &str, config: Value) -> Result<(), AppError> {
 
 pub fn set_provider_with_format(
     id: &str,
+    config: Value,
+    format: OpenCodeConfigFormat,
+) -> Result<(), AppError> {
+    write_provider_with_format(id, config, format, false)
+}
+
+pub(crate) fn ensure_provider_key_free(config: &Value, id: &str) -> Result<(), AppError> {
+    for key in ["provider", "providers"] {
+        if let Some(map) = config.get(key) {
+            if !map.is_object() {
+                return Err(AppError::InvalidInput(format!(
+                    "OpenCode {key} must be a JSON object"
+                )));
+            }
+            if map.get(id).is_some() {
+                return Err(AppError::InvalidInput(format!(
+                    "opencode provider key '{id}' already exists"
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn insert_provider_with_format(
+    id: &str,
+    config: Value,
+    format: OpenCodeConfigFormat,
+) -> Result<(), AppError> {
+    write_provider_with_format(id, config, format, true)
+}
+
+fn write_provider_with_format(
+    id: &str,
     mut config: Value,
     format: OpenCodeConfigFormat,
+    insert_only: bool,
 ) -> Result<(), AppError> {
     // Explicit blank display names must fall back to the model ID in both
     // formats. Leave missing/non-string names and unrelated fields untouched.
@@ -532,6 +567,10 @@ pub fn set_provider_with_format(
     }
 
     try_edit_config(get_opencode_config_path, |full_config| {
+        if insert_only {
+            // Check both declaration formats under the same lock as the write.
+            ensure_provider_key_free(full_config, id)?;
+        }
         let key = match format {
             OpenCodeConfigFormat::V1 => {
                 if full_config

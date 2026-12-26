@@ -368,6 +368,44 @@ fn opencode_builtin_incomplete_copies_cannot_be_added_to_live() {
 
 #[test]
 #[serial]
+fn opencode_quick_import_is_editable_and_never_replaces_an_existing_key() {
+    let fixture = Fixture::new();
+    let id = "示例-api";
+    let config = json!({
+        "npm": "@ai-sdk/openai",
+        "options": {"baseURL": "https://example.com/v1", "apiKey": "test", "headers": {"X-Test": "a"}},
+        "models": {"demo": {"name": "demo"}}
+    });
+    let provider = Provider::with_id(id.into(), "Example".into(), config, None);
+    let app = AppType::OpenCode;
+    let db = &fixture.state.db;
+    for key in ["provider", "providers"] {
+        let original = json!({(key): {(id): {"package": 42}}}).to_string();
+        fs::write(&fixture.config_path, &original).unwrap();
+        ProviderService::add(&fixture.state, app.clone(), provider.clone(), true).unwrap_err();
+        assert_eq!(fs::read_to_string(&fixture.config_path).unwrap(), original);
+        assert!(!db.provider_exists(id, &app).unwrap());
+    }
+    let invalid = r#"{"provider":["keep"]}"#;
+    fs::write(&fixture.config_path, invalid).unwrap();
+    ProviderService::add(&fixture.state, app.clone(), provider.clone(), true).unwrap_err();
+    assert_eq!(fs::read_to_string(&fixture.config_path).unwrap(), invalid);
+    assert!(!db.provider_exists(id, &app).unwrap());
+    fs::write(&fixture.config_path, "{}").unwrap();
+    ProviderService::add(&fixture.state, app.clone(), provider.clone(), true).unwrap();
+    let mut edited = provider.clone();
+    edited.settings_config["options"]["headers"]["X-Test"] = json!("b");
+    ProviderService::update(&fixture.state, app.clone(), None, edited).unwrap();
+    let live = opencode_config::read_opencode_config().unwrap();
+    assert_eq!(live["provider"][id]["options"]["headers"]["X-Test"], "b");
+    fs::write(&fixture.config_path, "{}").unwrap();
+    ProviderService::add(&fixture.state, app.clone(), provider, false).unwrap_err();
+    let row = db.get_provider_by_id(id, &app).unwrap().unwrap();
+    assert_eq!(row.settings_config["options"]["headers"]["X-Test"], "b");
+}
+
+#[test]
+#[serial]
 fn additive_add_rolls_back_row_when_live_config_cannot_be_parsed() {
     let fixture = Fixture::new();
     let broken = "{ \"provider\": ";

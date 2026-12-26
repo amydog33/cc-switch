@@ -614,6 +614,18 @@ pub(crate) fn codex_managed_oauth_live_auth(
 
 /// Write live configuration snapshot for a provider
 pub(crate) fn write_live_snapshot(app_type: &AppType, provider: &Provider) -> Result<(), AppError> {
+    write_snapshot(app_type, provider, false)
+}
+
+pub(super) fn insert_opencode_snapshot(provider: &Provider) -> Result<(), AppError> {
+    write_snapshot(&AppType::OpenCode, provider, true)
+}
+
+fn write_snapshot(
+    app_type: &AppType,
+    provider: &Provider,
+    insert_only: bool,
+) -> Result<(), AppError> {
     match app_type {
         // Qoder 的条目和库由 `services::provider::qoder` 在同一个操作里提交
         AppType::Qoder => {
@@ -670,12 +682,13 @@ pub(crate) fn write_live_snapshot(app_type: &AppType, provider: &Provider) -> Re
                 &provider.settings_config,
                 provider.opencode_config_format(),
             )?;
+            let write = if insert_only {
+                opencode_config::insert_provider_with_format
+            } else {
+                opencode_config::set_provider_with_format
+            };
             if format == OpenCodeConfigFormat::V2 {
-                return opencode_config::set_provider_with_format(
-                    &provider.id,
-                    config_to_write.clone(),
-                    format,
-                );
+                return write(&provider.id, config_to_write.clone(), format);
             }
 
             // A new ID cannot inherit an existing provider's built-in definition.
@@ -704,11 +717,7 @@ pub(crate) fn write_live_snapshot(app_type: &AppType, provider: &Provider) -> Re
 
             match opencode_config_result {
                 Ok(_) => {
-                    opencode_config::set_provider_with_format(
-                        &provider.id,
-                        config_to_write.clone(),
-                        format,
-                    )?;
+                    write(&provider.id, config_to_write.clone(), format)?;
                     log::info!("OpenCode provider '{}' written to live config", provider.id);
                 }
                 Err(e) => {
@@ -721,11 +730,7 @@ pub(crate) fn write_live_snapshot(app_type: &AppType, provider: &Provider) -> Re
                     if config_to_write.get("npm").is_some()
                         || config_to_write.get("options").is_some()
                     {
-                        opencode_config::set_provider_with_format(
-                            &provider.id,
-                            config_to_write.clone(),
-                            format,
-                        )?;
+                        write(&provider.id, config_to_write.clone(), format)?;
                         log::info!(
                             "OpenCode provider '{}' written as raw JSON to live config",
                             provider.id
