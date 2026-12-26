@@ -90,6 +90,31 @@ describe("native OpenCode provider form", () => {
     },
   );
 
+  it("commits a Chinese OpenCode key after IME composition", async () => {
+    const { client, onSubmit } = renderNativeForm(
+      {
+        package: "aisdk:@ai-sdk/openai",
+        settings: { baseURL: "https://example.com/v1", apiKey: "test" },
+        models: { model: { name: "Model" } },
+      },
+      true,
+      "old-key",
+      [],
+    );
+    await waitFor(() => expect(client.isFetching()).toBe(0));
+    const key = document.getElementById("opencode-key")!;
+    fireEvent.compositionStart(key);
+    fireEvent.change(key, { target: { value: "xing chi" } });
+    expect(key).toHaveValue("xing chi");
+    fireEvent.compositionEnd(key, { target: { value: "星驰" } });
+    expect(key).toHaveValue("星驰");
+    fireEvent.change(key, { target: { value: "星驰-API 0/#1" } });
+    expect(key).toHaveValue("星驰-api01");
+    fireEvent.click(screen.getByRole("button", { name: "save-provider" }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0][0].providerKey).toBe("星驰-api01");
+  });
+
   it("still rejects an invalid replacement for a legacy V1 ID", async () => {
     const { client, onSubmit } = renderNativeForm(
       {
@@ -112,7 +137,7 @@ describe("native OpenCode provider form", () => {
       screen.getByRole("button", { name: "save-provider" }),
       onSubmit,
       "opencode-key",
-      "opencode.providerKeyInvalid",
+      "opencode.hanProviderKeyHint",
     );
   });
 

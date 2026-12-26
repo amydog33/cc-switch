@@ -2214,6 +2214,7 @@
     "providerKey": "Provider Key",
     "providerKeyPlaceholder": "my-provider",
     "providerKeyHint": "Unique identifier in config file. Use lowercase letters, numbers, and hyphens only.",
+    "hanProviderKeyHint": "Use Chinese characters, lowercase English letters and digits, separated by single hyphens if needed, e.g. 星驰-01.",
     "providerKeyLockedHint": "This provider has already been added to the app config, so its key can no longer be changed.",
     "providerKeyRequired": "Provider key is required",
     "providerKeyDuplicate": "This key is already in use",

@@ -2146,6 +2146,7 @@
     "providerKey": "Sağlayıcı Anahtarı",
     "providerKeyPlaceholder": "my-provider",
     "providerKeyHint": "Yapılandırma dosyasındaki benzersiz tanımlayıcı. Yalnızca küçük harf, rakam ve kısa çizgi kullanın.",
+    "hanProviderKeyHint": "Çince karakterler, küçük İngilizce harfler ve rakamlar kullanın. Bölümleri tek kısa çizgiyle ayırın. Örnek: 星驰-01.",
     "providerKeyLockedHint": "Bu sağlayıcı zaten uygulama yapılandırmasına eklendiğinden anahtarı artık değiştirilemez.",
     "providerKeyRequired": "Sağlayıcı anahtarı gerekli",
     "providerKeyDuplicate": "Bu anahtar zaten kullanılıyor",

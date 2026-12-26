@@ -2214,6 +2214,7 @@
     "providerKey": "Anbieterschlüssel",
     "providerKeyPlaceholder": "my-provider",
     "providerKeyHint": "Eindeutiger Bezeichner in der Konfigurationsdatei. Verwenden Sie nur Kleinbuchstaben, Ziffern und Bindestriche.",
+    "hanProviderKeyHint": "Chinesische Schriftzeichen, englische Kleinbuchstaben und Ziffern sind erlaubt. Teile mit einem einzelnen Bindestrich trennen, z. B. 星驰-01.",
     "providerKeyLockedHint": "Dieser Anbieter wurde bereits zur App-Konfiguration hinzugefügt, daher kann sein Schlüssel nicht mehr geändert werden.",
     "providerKeyRequired": "Der Anbieterschlüssel ist erforderlich",
     "providerKeyDuplicate": "Dieser Schlüssel wird bereits verwendet",
