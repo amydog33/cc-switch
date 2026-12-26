@@ -108,16 +108,19 @@ jobs:
           $root = 'src-tauri/target/release'
           $msi = @(Get-ChildItem "$root/bundle/msi" -Filter '*.msi' -Recurse)
           if ($msi.Count -ne 1) { throw 'Expected exactly one x64 MSI' }
-          New-Item -Type Directory -Path assets,portable | Out-Null
+          # The repository has its own assets/ folder; stage only the two deliverables.
+          $out = Join-Path $env:RUNNER_TEMP 'cc-switch-out'
+          $portable = Join-Path $env:RUNNER_TEMP 'cc-switch-portable'
+          New-Item -ItemType Directory -Force -Path $out, $portable | Out-Null
           $name = "CC-Switch-$env:TAG-Windows"
-          Copy-Item $msi[0].FullName "assets/$name.msi"
-          Copy-Item "$root/cc-switch.exe" portable
-          'portable=true' | Set-Content -Encoding ascii portable/portable.ini
-          Compress-Archive -Path portable/* -DestinationPath "assets/$name-Portable.zip"
+          Copy-Item -LiteralPath $msi[0].FullName -Destination "$out/$name.msi"
+          Copy-Item -LiteralPath "$root/cc-switch.exe" -Destination "$portable/cc-switch.exe"
+          'portable=true' | Set-Content -Encoding ascii -LiteralPath "$portable/portable.ini"
+          Compress-Archive -Path "$portable/*" -DestinationPath "$out/$name-Portable.zip"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-x64
-          path: assets/*
+          path: ${{ runner.temp }}/cc-switch-out/*
           if-no-files-found: error
           retention-days: 3
 
