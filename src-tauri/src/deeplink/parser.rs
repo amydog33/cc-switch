@@ -210,7 +210,10 @@ fn parse_provider_deeplink(
         version,
         resource,
         provider_id: if app == "opencode" {
-            params.get("providerId").filter(|id| !id.is_empty()).cloned()
+            params
+                .get("providerId")
+                .filter(|id| !id.is_empty())
+                .cloned()
         } else {
             None
         },

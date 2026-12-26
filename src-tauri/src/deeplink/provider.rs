@@ -116,9 +116,11 @@ pub fn import_provider_from_deeplink(
         }
         let live = crate::opencode_config::read_opencode_config()?;
         if state.db.provider_exists(id, &AppType::OpenCode)?
-            || ["provider", "providers"]
-                .iter()
-                .any(|key| live.get(*key).and_then(|map| map.get(id.as_str())).is_some())
+            || ["provider", "providers"].iter().any(|key| {
+                live.get(*key)
+                    .and_then(|map| map.get(id.as_str()))
+                    .is_some()
+            })
         {
             return Err(AppError::InvalidInput(format!(
                 "OpenCode 供应商标识「{id}」已存在，请换一个。"
