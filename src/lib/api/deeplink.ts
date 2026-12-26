@@ -26,6 +26,7 @@ export interface DeepLinkImportRequest {
     | "workbuddy"
     | "zcode";
   name?: string;
+  providerId?: string;
   enabled?: boolean;
 
   // Provider fields

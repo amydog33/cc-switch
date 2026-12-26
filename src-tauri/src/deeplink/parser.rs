@@ -209,6 +209,11 @@ fn parse_provider_deeplink(
     let request = DeepLinkImportRequest {
         version,
         resource,
+        provider_id: if app == "opencode" {
+            params.get("providerId").filter(|id| !id.is_empty()).cloned()
+        } else {
+            None
+        },
         app: Some(app),
         name: Some(name),
         enabled,
@@ -318,6 +323,7 @@ fn parse_prompt_deeplink(
         opus_model: None,
         fable_model: None,
         api_format: None,
+        provider_id: None,
         apps: None,
         repo: None,
         directory: None,
@@ -408,6 +414,7 @@ fn parse_mcp_deeplink(
         opus_model: None,
         fable_model: None,
         api_format: None,
+        provider_id: None,
         content: None,
         description: None,
         repo: None,
@@ -466,6 +473,7 @@ fn parse_skill_deeplink(
         opus_model: None,
         fable_model: None,
         api_format: None,
+        provider_id: None,
         content: None,
         description: None,
         apps: None,

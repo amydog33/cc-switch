@@ -145,6 +145,9 @@ pub struct DeepLinkImportRequest {
     /// 按应用换算成各自的字段（见 `provider::ApiFormat`）。没写时用各应用的默认格式。
     #[serde(skip_serializing_if = "Option::is_none")]
     pub api_format: Option<String>,
+    /// Optional OpenCode key, independent of the display name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub provider_id: Option<String>,
 
     // ============ Prompt-specific fields ============
     /// Base64 encoded Markdown content

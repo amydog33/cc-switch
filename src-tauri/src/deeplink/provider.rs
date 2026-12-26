@@ -108,6 +108,23 @@ pub fn import_provider_from_deeplink(
 
     provider.id = if matches!(app_type, AppType::Copilot) {
         copilot_link_provider_id(state, &name)?
+    } else if let (AppType::OpenCode, Some(id)) = (&app_type, &merged_request.provider_id) {
+        let valid = regex::Regex::new(r"\A[a-z0-9\p{Han}]+(?:-[a-z0-9\p{Han}]+)*\z")
+            .expect("OpenCode providerId pattern");
+        if !valid.is_match(id) {
+            return Err(AppError::InvalidInput("无效的 OpenCode 供应商标识".into()));
+        }
+        let live = crate::opencode_config::read_opencode_config()?;
+        if state.db.provider_exists(id, &AppType::OpenCode)?
+            || ["provider", "providers"]
+                .iter()
+                .any(|key| live.get(*key).and_then(|map| map.get(id.as_str())).is_some())
+        {
+            return Err(AppError::InvalidInput(format!(
+                "OpenCode 供应商标识「{id}」已存在，请换一个。"
+            )));
+        }
+        id.clone()
     } else if matches!(
         app_type,
         AppType::OpenCode

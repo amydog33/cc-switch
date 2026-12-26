@@ -139,6 +139,24 @@ fn import_grok_with_config(config_toml: &str) -> Result<serde_json::Value, crate
 // =============================================================================
 
 #[test]
+#[serial_test::serial]
+fn opencode_link_preserves_explicit_key_and_rejects_collisions() {
+    let _home = TempUserHome::new();
+    let state = AppState::new(Arc::new(Database::memory().unwrap()));
+    let link = provider_link("opencode", Some("openai_responses"));
+    let url = format!("{link}&providerId=%E6%98%9F%E9%A9%B0-01&enabled=false");
+    let req = parse_deeplink_url(&url).unwrap();
+    assert_eq!(req.provider_id.as_deref(), Some("星驰-01"));
+    let id = super::import_provider_from_deeplink(&state, req.clone()).unwrap();
+    assert_eq!(id, "星驰-01");
+    assert!(super::import_provider_from_deeplink(&state, req.clone()).is_err());
+    let mut invalid = req;
+    invalid.provider_id = Some("bad/key".into());
+    assert!(super::import_provider_from_deeplink(&state, invalid).is_err());
+    assert!(parse_deeplink_url(&link).unwrap().provider_id.is_none());
+}
+
+#[test]
 fn parse_valid_provider_deeplink() {
     let url = "ccswitch://v1/import?resource=provider&app=claude&name=Test%20Provider&homepage=https%3A%2F%2Fexample.com&endpoint=https%3A%2F%2Fapi.example.com&apiKey=sk-test-123&icon=claude&notes=Test%20notes";
 

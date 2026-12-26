@@ -87,18 +87,25 @@ describe("DeepLinkImportDialog", () => {
       let models: string[] = [];
       const readLiveIds = vi.fn(async () => liveIds);
       const readModels = vi.fn(async () => models);
-      const importProvider = vi.fn(async () => {
-        if (fails)
-          return HttpResponse.json(
-            { message: "Import failed" },
-            { status: 500 },
-          );
-        if (app === "opencode" && enabled) {
-          liveIds = ["imported-provider"];
-          models = ["imported-provider/model"];
-        }
-        return HttpResponse.json({ type: "provider", id: "imported-provider" });
-      });
+      let importBody: unknown;
+      const importProvider = vi.fn(
+        async ({ request }: { request: Request }) => {
+          importBody = await request.json();
+          if (fails)
+            return HttpResponse.json(
+              { message: "Import failed" },
+              { status: 500 },
+            );
+          if (app === "opencode" && enabled) {
+            liveIds = ["imported-provider"];
+            models = ["imported-provider/model"];
+          }
+          return HttpResponse.json({
+            type: "provider",
+            id: "imported-provider",
+          });
+        },
+      );
       server.use(
         http.post(
           "http://tauri.local/import_from_deeplink_unified",
@@ -142,15 +149,24 @@ describe("DeepLinkImportDialog", () => {
           app,
           enabled,
           name: "Imported Provider",
+          providerId: app === "opencode" ? "星驰-01" : undefined,
           endpoint: "https://example.com/v1",
           apiKey: "public-test-key",
         }),
       );
       const user = userEvent.setup();
+      if (app === "opencode") {
+        expect(await screen.findByText("星驰-01")).toBeInTheDocument();
+      }
       await user.click(
         await screen.findByRole("button", { name: "deeplink.import" }),
       );
       await waitFor(() => expect(importProvider).toHaveBeenCalledTimes(1));
+      if (app === "opencode") {
+        expect(importBody).toMatchObject({
+          request: { providerId: "星驰-01" },
+        });
+      }
       if (fails) {
         await waitFor(() => expect(failure).toHaveBeenCalled());
       } else {

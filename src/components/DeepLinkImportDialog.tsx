@@ -499,6 +499,17 @@ export function DeepLinkImportDialog() {
                     </div>
                   </div>
 
+                  {request.app === "opencode" && request.providerId && (
+                    <div className="grid grid-cols-3 items-center gap-4">
+                      <div className="font-medium text-sm text-fg-2">
+                        {t("opencode.providerKey")}
+                      </div>
+                      <div className="col-span-2 text-sm break-all text-fg-1">
+                        {request.providerId}
+                      </div>
+                    </div>
+                  )}
+
                   {/* Homepage */}
                   <div className="grid grid-cols-3 items-center gap-4">
                     <div className="font-medium text-sm text-fg-2">
