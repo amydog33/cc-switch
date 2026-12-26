@@ -369,6 +369,8 @@ const asRecord = (value: unknown): Record<string, unknown> =>
     : {};
 
 const KEBAB_KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+// OpenCode provider IDs support Unicode; slash, hash and whitespace are reserved.
+const OPENCODE_KEY = /^[^\s/#]+$/u;
 // ZCode 的 providerId 允许字母、数字、连字符、冒号、下划线
 const ZCODE_KEY = /^[a-zA-Z0-9:_-]+$/;
 const isJson = (text: string) => {
@@ -1592,7 +1594,8 @@ function ProviderFormFull({
               ? "opencode.providerKeyLockedHint"
               : "opencode.providerKeyHint",
           ),
-          pattern: KEBAB_KEY,
+          normalize: (v: string) => v.replace(/[\s/#]/g, ""),
+          pattern: OPENCODE_KEY,
         }
       : appId === "openclaw"
         ? {
