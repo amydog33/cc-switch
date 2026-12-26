@@ -15,6 +15,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   ExternalLink,
   KeyRound,
+  LayoutGrid,
+  List,
   MoreHorizontal,
   Plus,
   RefreshCw,
@@ -280,6 +282,12 @@ function App() {
   }, []);
   // 供应商搜索面板：页头按钮和 ⌘F 都能打开；换应用或离开供应商页就收起
   const [providerSearchOpen, setProviderSearchOpen] = useState(false);
+  const [cardView, setCardView] = useState(
+    () => localStorage.getItem("cc-switch-provider-view") === "cards",
+  );
+  const viewAction = cardView
+    ? t("provider.switchToList")
+    : t("provider.switchToCards");
   const [quickImport, setQuickImport] = useState<Promise<string> | null>(null);
   useEffect(() => {
     if (activeApp !== "opencode" || currentView !== "providers")
@@ -1664,6 +1672,29 @@ function App() {
               </Button>
             </HoverTip>
           )}
+          {currentView === "providers" && (
+            <HoverTip content={viewAction}>
+              <Button
+                variant="quiet"
+                size="icon-compact"
+                className="h-8 w-8"
+                aria-label={viewAction}
+                onClick={() => {
+                  setCardView(!cardView);
+                  localStorage.setItem(
+                    "cc-switch-provider-view",
+                    cardView ? "list" : "cards",
+                  );
+                }}
+              >
+                {cardView ? (
+                  <List className="h-4 w-4" />
+                ) : (
+                  <LayoutGrid className="h-4 w-4" />
+                )}
+              </Button>
+            </HoverTip>
+          )}
           {currentView === "providers" &&
             (settingsData?.showProviderSearch ?? true) && (
               <HoverTip
@@ -1761,6 +1792,7 @@ function App() {
         ? setTerminalProvider
         : undefined,
     onCreate: () => openAddProvider(currentModeView),
+    cardView,
     searchOpen: providerSearchOpen,
     onSearchOpenChange: setProviderSearchOpen,
   };

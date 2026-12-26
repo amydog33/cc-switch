@@ -168,6 +168,8 @@
     "notConfigured": "공식 웹사이트가 설정되지 않았습니다",
     "dragHandle": "드래그하여 재정렬하세요.",
     "searchPlaceholder": "이름, 메모, URL 검색...",
+    "switchToCards": "카드 보기로 전환",
+    "switchToList": "목록 보기로 전환",
     "searchAriaLabel": "공급자 검색",
     "searchScopeHint": "공급자 이름, 메모, 웹사이트 및 API 주소로 검색합니다.",
     "searchButtonTip": "공급자 검색 ({{shortcut}})",

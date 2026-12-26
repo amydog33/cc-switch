@@ -170,6 +170,8 @@
     "notConfigured": "公式サイト用に未設定",
     "dragHandle": "ドラッグで並べ替え",
     "searchPlaceholder": "名前・メモ・URLで検索...",
+    "switchToCards": "カード表示に切り替える",
+    "switchToList": "リスト表示に切り替える",
     "searchAriaLabel": "プロバイダーを検索",
     "searchScopeHint": "名前・メモ・公式サイト・API アドレスを対象に検索します。",
     "searchButtonTip": "プロバイダーを検索（{{shortcut}}）",

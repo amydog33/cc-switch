@@ -170,6 +170,8 @@
     "notConfigured": "Nicht für die offizielle Website konfiguriert",
     "dragHandle": "Zum Umsortieren ziehen",
     "searchPlaceholder": "Name, Notizen oder URL suchen …",
+    "switchToCards": "Zur Kartenansicht wechseln",
+    "switchToList": "Zur Listenansicht wechseln",
     "searchAriaLabel": "Anbieter durchsuchen",
     "searchScopeHint": "Durchsucht Anbietername, Notizen, Website und API-Adresse.",
     "searchButtonTip": "Anbieter durchsuchen ({{shortcut}})",

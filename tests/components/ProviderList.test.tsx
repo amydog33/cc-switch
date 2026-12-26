@@ -314,58 +314,66 @@ describe("ProviderList Component", () => {
     ).toEqual(expect.arrayContaining(["a"]));
   });
 
-  it("renders in the order returned by useDragSort and wires the mode actions", () => {
-    const providerA = createProvider({ id: "a", name: "A" });
-    const providerB = createProvider({ id: "b", name: "B" });
-    const handleEdit = vi.fn();
-    const handleDelete = vi.fn();
-    const handleDuplicate = vi.fn();
-    const mode = switchMode({ directId: "b" });
+  it.each([false, true])(
+    "keeps drag order and mode actions with cardView=%s",
+    (cardView) => {
+      const providerA = createProvider({ id: "a", name: "A" });
+      const providerB = createProvider({ id: "b", name: "B" });
+      const handleEdit = vi.fn();
+      const handleDelete = vi.fn();
+      const handleDuplicate = vi.fn();
+      const mode = switchMode({ directId: "b" });
 
-    useDragSortMock.mockReturnValue({
-      sortedProviders: [providerB, providerA],
-      sensors: [],
-      handleDragEnd: vi.fn(),
-    });
+      useDragSortMock.mockReturnValue({
+        sortedProviders: [providerB, providerA],
+        sensors: [],
+        handleDragEnd: vi.fn(),
+      });
 
-    renderWithQueryClient(
-      <ProviderList
-        {...baseProps}
-        providers={{ a: providerA, b: providerB }}
-        currentProviderId="b"
-        appId="claude"
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-        onDuplicate={handleDuplicate}
-        switchMode={mode}
-      />,
-    );
+      renderWithQueryClient(
+        <ProviderList
+          {...baseProps}
+          providers={{ a: providerA, b: providerB }}
+          currentProviderId="b"
+          cardView={cardView}
+          appId="claude"
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          onDuplicate={handleDuplicate}
+          switchMode={mode}
+        />,
+      );
 
-    expect(providerCardRenderSpy).toHaveBeenCalledTimes(2);
-    expect(providerCardRenderSpy.mock.calls[0][0].provider.id).toBe("b");
-    expect(providerCardRenderSpy.mock.calls[1][0].provider.id).toBe("a");
-    expect(lastProps("b")?.isCurrent).toBe(true);
-    expect(screen.getByTestId("drag-attr-b")).toHaveTextContent("b");
-    expect(screen.getByTestId("drag-attr-a")).toHaveTextContent("a");
+      expect(providerCardRenderSpy).toHaveBeenCalledTimes(2);
+      expect(providerCardRenderSpy.mock.calls[0][0].provider.id).toBe("b");
+      expect(providerCardRenderSpy.mock.calls[1][0].provider.id).toBe("a");
+      expect(lastProps("b")?.isCurrent).toBe(true);
+      expect(lastProps("b")?.cardView).toBe(cardView);
+      expect(Boolean(screen.getByTestId("drag-attr-b").closest(".grid"))).toBe(
+        cardView,
+      );
+      expect(screen.getByTestId("drag-attr-b")).toHaveTextContent("b");
+      expect(screen.getByTestId("drag-attr-a")).toHaveTextContent("a");
 
-    // 直连那家显示「使用中」，其余是「切换」
-    expect(screen.getByTestId("status-b")).toHaveTextContent(
-      "providerCard.status.inUse",
-    );
-    fireEvent.click(screen.getByTestId("switch-a"));
-    expect(mode.actions.switchDirect).toHaveBeenCalledWith(providerA);
+      // 直连那家显示「使用中」，其余是「切换」
+      expect(screen.getByTestId("status-b")).toHaveTextContent(
+        "providerCard.status.inUse",
+      );
+      fireEvent.click(screen.getByTestId("switch-a"));
+      expect(mode.actions.switchDirect).toHaveBeenCalledWith(providerA);
 
-    fireEvent.click(screen.getByTestId("edit-b"));
-    fireEvent.click(screen.getByTestId("duplicate-b"));
-    fireEvent.click(screen.getByTestId("delete-a"));
-    expect(handleEdit).toHaveBeenCalledWith(providerB);
-    expect(handleDuplicate).toHaveBeenCalledWith(providerB);
-    expect(handleDelete).toHaveBeenCalledWith(providerA);
-    expect(useDragSortMock).toHaveBeenCalledWith(
-      { a: providerA, b: providerB },
-      "claude",
-    );
-  });
+      fireEvent.click(screen.getByTestId("edit-b"));
+      fireEvent.click(screen.getByTestId("duplicate-b"));
+      fireEvent.click(screen.getByTestId("delete-a"));
+      expect(handleEdit).toHaveBeenCalledWith(providerB);
+      expect(handleDuplicate).toHaveBeenCalledWith(providerB);
+      expect(handleDelete).toHaveBeenCalledWith(providerA);
+      expect(useDragSortMock).toHaveBeenCalledWith(
+        { a: providerA, b: providerB },
+        "claude",
+      );
+    },
+  );
 
   it("shows queue sections while failover is on", () => {
     const providerA = createProvider({ id: "a", name: "A" });

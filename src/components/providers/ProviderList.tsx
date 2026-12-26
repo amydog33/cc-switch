@@ -2,6 +2,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { DndContext, closestCenter, type Modifier } from "@dnd-kit/core";
 import {
   SortableContext,
+  rectSortingStrategy,
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
@@ -82,6 +83,7 @@ const verticalDragModifiers: Modifier[] = [
 ];
 
 interface ProviderListProps {
+  cardView?: boolean;
   providers: Record<string, Provider>;
   currentProviderId: string;
   appId: AppId;
@@ -113,6 +115,7 @@ interface ProviderListProps {
 }
 
 export function ProviderList({
+  cardView = false,
   providers,
   currentProviderId,
   appId,
@@ -577,13 +580,20 @@ export function ProviderList({
     />
   );
 
+  const layout = cardView
+    ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3"
+    : "space-y-2";
+
   if (isLoading || (isLiveMembershipPending && sortedProviders.length > 0)) {
     return (
-      <div className="space-y-2">
+      <div className={layout}>
         {[0, 1, 2].map((index) => (
           <div
             key={index}
-            className="h-[60px] w-full rounded-panel border border-dashed border-border bg-subtle"
+            className={cn(
+              "w-full rounded-panel border border-dashed border-border bg-subtle",
+              cardView ? "h-32" : "h-[60px]",
+            )}
           />
         ))}
       </div>
@@ -630,6 +640,7 @@ export function ProviderList({
   const renderCard = (provider: Provider, presentation: CardPresentation) => (
     <SortableProviderCard
       key={`${appId}:${provider.id}`}
+      cardView={cardView}
       provider={provider}
       appId={appId}
       presentation={presentation}
@@ -762,7 +773,7 @@ export function ProviderList({
       ) : (
         <DndContext
           sensors={sensors}
-          modifiers={verticalDragModifiers}
+          modifiers={cardView ? undefined : verticalDragModifiers}
           collisionDetection={closestCenter}
           onDragEnd={handleDragEnd}
         >
@@ -783,9 +794,11 @@ export function ProviderList({
               ) : (
                 <SortableContext
                   items={section.items.map((item) => item.provider.id)}
-                  strategy={verticalListSortingStrategy}
+                  strategy={
+                    cardView ? rectSortingStrategy : verticalListSortingStrategy
+                  }
                 >
-                  <div className="space-y-2">
+                  <div className={layout}>
                     {section.items.map((item) =>
                       renderCard(item.provider, item.presentation),
                     )}
@@ -801,6 +814,7 @@ export function ProviderList({
 }
 
 interface SortableProviderCardProps {
+  cardView: boolean;
   provider: Provider;
   appId: AppId;
   presentation: CardPresentation;
@@ -833,7 +847,7 @@ function SortableProviderCard(props: SortableProviderCardProps) {
   };
 
   return (
-    <div ref={setNodeRef} style={style}>
+    <div ref={setNodeRef} style={style} className="min-w-0">
       <ProviderCard
         {...props}
         dragHandleProps={{ attributes, listeners, isDragging }}

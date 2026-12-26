@@ -170,6 +170,8 @@
     "notConfigured": "Resmi web sitesi için yapılandırılmamış",
     "dragHandle": "Yeniden sıralamak için sürükleyin",
     "searchPlaceholder": "Adı, notları veya URL'yi arayın...",
+    "switchToCards": "Kart görünümüne geç",
+    "switchToList": "Liste görünümüne geç",
     "searchAriaLabel": "Sağlayıcılarda ara",
     "searchScopeHint": "Sağlayıcının adı, notları, web sitesi ve API adresiyle eşleşir.",
     "searchButtonTip": "Sağlayıcılarda ara ({{shortcut}})",

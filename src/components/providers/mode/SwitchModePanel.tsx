@@ -75,6 +75,7 @@ type ListCallbacks = Pick<
   | "onOpenWebsite"
   | "onOpenTerminal"
   | "onCreate"
+  | "cardView"
   | "searchOpen"
   | "onSearchOpenChange"
 >;

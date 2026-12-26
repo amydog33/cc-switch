@@ -170,6 +170,8 @@
     "notConfigured": "未設定官網位址",
     "dragHandle": "拖曳排序",
     "searchPlaceholder": "依名稱/備註/網址搜尋供應商...",
+    "switchToCards": "切換至卡片檢視",
+    "switchToList": "切換至清單檢視",
     "searchAriaLabel": "搜尋供應商",
     "searchScopeHint": "根據名稱、備註、官網和請求位址比對結果。",
     "searchButtonTip": "搜尋供應商（{{shortcut}}）",

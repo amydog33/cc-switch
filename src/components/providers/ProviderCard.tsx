@@ -82,6 +82,7 @@ interface DragHandleProps {
 }
 
 interface ProviderCardProps {
+  cardView?: boolean;
   provider: Provider;
   appId: AppId;
   /** 卡片怎么画：模式色、状态 / 按钮、徽标（由列表按模式算好） */
@@ -214,6 +215,7 @@ const extractApiUrl = (provider: Provider, fallbackText: string) => {
 };
 
 export function ProviderCard({
+  cardView = false,
   provider,
   appId,
   presentation,
@@ -516,18 +518,27 @@ export function ProviderCard({
       data-tour="provider-card"
       className={cn(
         "group relative rounded-panel border transition-[border-color,box-shadow,background-color] duration-150",
+        cardView && "flex h-full min-w-0 flex-col",
         presentation.tone
           ? TONE_CLASS[presentation.tone]
           : "border-border bg-surface hover:border-border-strong hover:shadow-v7-sm",
         dragHandleProps?.isDragging && "cursor-grabbing shadow-v7-md",
       )}
     >
-      <div className="flex min-h-card items-center gap-3 py-card-y pe-3 ps-2">
+      <div
+        className={
+          cardView
+            ? "grid min-h-32 flex-1 grid-cols-[auto_minmax(0,1fr)_1rem] grid-rows-[auto_1fr] items-center gap-x-3 gap-y-3 px-3.5 pb-2 pt-3.5"
+            : "flex min-h-card items-center gap-3 py-card-y pe-3 ps-2"
+        }
+      >
         {dragHandleProps ? (
           <button
             type="button"
             className={cn(
               "flex h-6 w-4 shrink-0 cursor-grab items-center justify-center text-fg-3 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 active:cursor-grabbing",
+              cardView &&
+                "col-start-3 row-start-1 touch-none self-start opacity-60",
               dragHandleProps.isDragging && "cursor-grabbing opacity-100",
             )}
             aria-label={t("provider.dragHandle")}
@@ -537,7 +548,7 @@ export function ProviderCard({
             <GripVertical className="h-4 w-4" />
           </button>
         ) : (
-          <span className="w-4 shrink-0" />
+          !cardView && <span className="w-4 shrink-0" />
         )}
 
         <ProviderIconBox
@@ -554,7 +565,12 @@ export function ProviderCard({
         />
 
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 items-center gap-1.5">
+          <div
+            className={cn(
+              "flex min-w-0 items-center gap-1.5",
+              cardView && "flex-wrap [&>span]:max-w-full [&>span]:truncate",
+            )}
+          >
             <h3
               className={cn(
                 "m-0 min-w-0 truncate text-strong",
@@ -632,10 +648,27 @@ export function ProviderCard({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-3">
+        <div
+          className={
+            cardView
+              ? "col-span-full flex min-w-0 flex-col gap-2 self-end"
+              : "flex shrink-0 items-center gap-3"
+          }
+        >
           {/* 额度列宽度随密度变化（见 QuotaLines 与 --w-quota-*） */}
-          <div className="max-w-[calc(var(--w-quota-text,136px)+var(--w-quota-pace,56px)+var(--w-quota-reset,52px)+20px)] text-end">
-            <div className="flex items-center justify-end gap-1">
+          <div
+            className={
+              cardView
+                ? "min-w-0 overflow-x-auto has-[:empty:only-child]:hidden"
+                : "max-w-[calc(var(--w-quota-text,136px)+var(--w-quota-pace,56px)+var(--w-quota-reset,52px)+20px)] text-end"
+            }
+          >
+            <div
+              className={cn(
+                "flex items-center gap-1",
+                !cardView && "justify-end",
+              )}
+            >
               {copilotCliQuotaEnabled ? (
                 <CopilotCliQuotaFooter
                   meta={provider.meta}
@@ -757,6 +790,7 @@ export function ProviderCard({
             </div>
           </div>
           <ProviderCardActions
+            cardView={cardView}
             providerName={provider.name}
             presentation={presentation}
             onEdit={() => onEdit(provider)}

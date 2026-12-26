@@ -56,6 +56,7 @@ vi.mock("sonner", () => ({
 
 vi.mock("@/components/providers/ProviderList", () => ({
   ProviderList: ({
+    cardView,
     providers,
     currentProviderId,
     onSwitch,
@@ -68,7 +69,9 @@ vi.mock("@/components/providers/ProviderList", () => ({
     onRemoveFromConfig,
   }: any) => (
     <div>
-      <div data-testid="provider-list">{JSON.stringify(providers)}</div>
+      <div data-testid="provider-list" data-view={cardView ? "cards" : "list"}>
+        {JSON.stringify(providers)}
+      </div>
       <div data-testid="current-provider">{currentProviderId}</div>
       <button onClick={() => onSwitch(providers[currentProviderId])}>
         switch
@@ -253,7 +256,34 @@ describe("App integration with MSW", () => {
     windowMocks.onScaleChanged.mockImplementation(listen);
     localStorage.removeItem("cc-switch-last-view");
     localStorage.removeItem("cc-switch-last-app");
+    localStorage.removeItem("cc-switch-provider-view");
   });
+
+  it("keeps the provider layout across restarts and allows switching back", async () => {
+    localStorage.setItem("cc-switch-last-app", "opencode");
+    const { default: App } = await import("@/App");
+    const first = renderApp(App);
+    const list = await screen.findByTestId("provider-list");
+    expect(list).toHaveAttribute("data-view", "list");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /切换到卡片视图|switch to card view|provider.switchToCards/i,
+      }),
+    );
+    expect(list).toHaveAttribute("data-view", "cards");
+    first.unmount();
+    first.client.clear();
+    renderApp(App);
+    const restored = await screen.findByTestId("provider-list");
+    expect(restored).toHaveAttribute("data-view", "cards");
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: /切换到列表视图|switch to list view|provider.switchToList/i,
+      }),
+    );
+    expect(restored).toHaveAttribute("data-view", "list");
+    expect(localStorage.getItem("cc-switch-provider-view")).toBe("list");
+  }, 30000);
 
   it("imports from the OpenCode toolbar through native add and refreshes the list and tray", async () => {
     localStorage.setItem("cc-switch-last-app", "opencode");

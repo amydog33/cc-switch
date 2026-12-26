@@ -65,6 +65,7 @@ const BUTTON_ICON: Record<string, LucideIcon> = {
 };
 
 interface ProviderCardActionsProps {
+  cardView?: boolean;
   providerName: string;
   presentation: CardPresentation;
   onEdit: () => void;
@@ -87,6 +88,7 @@ interface ProviderCardActionsProps {
  * 按钮一律纯图标 + HoverTip；有禁用原因时改由 DisabledReason 的说明卡报原因。
  */
 export function ProviderCardActions({
+  cardView = false,
   providerName,
   presentation,
   onEdit,
@@ -103,10 +105,22 @@ export function ProviderCardActions({
   const { status, buttons, move, menuItems = [] } = presentation;
 
   return (
-    <div className="flex shrink-0 items-center gap-2">
+    <div
+      className={
+        cardView
+          ? "flex flex-wrap items-center justify-end gap-1 border-t border-border pt-2"
+          : "flex shrink-0 items-center gap-2"
+      }
+    >
       {/* 主操作位定宽：图标按钮和「● 使用中」这类状态文字宽度不同，不定宽的话
           切换后左边的用量会被推开、跟其他卡片对不齐。按最长的常见状态留宽，靠右对齐 */}
-      <div className="flex min-w-20 items-center justify-end gap-1">
+      <div
+        className={
+          cardView
+            ? "me-auto flex min-w-0 flex-wrap items-center gap-1"
+            : "flex min-w-20 items-center justify-end gap-1"
+        }
+      >
         {status && (
           <span className="inline-flex items-center gap-1.5 whitespace-nowrap px-1 text-body font-medium text-fg-1">
             <span
@@ -117,7 +131,11 @@ export function ProviderCardActions({
           </span>
         )}
         {buttons.map((button) => (
-          <PrimaryButton key={button.key} button={button} />
+          <PrimaryButton
+            key={button.key}
+            button={button}
+            showLabel={cardView}
+          />
         ))}
       </div>
 
@@ -318,18 +336,26 @@ function ModeMenuItem({ item }: { item: CardMenuItem }) {
   );
 }
 
-function PrimaryButton({ button }: { button: CardButton }) {
+function PrimaryButton({
+  button,
+  showLabel,
+}: {
+  button: CardButton;
+  showLabel: boolean;
+}) {
   const Icon = BUTTON_ICON[button.key] ?? CircleDot;
   const icon = <Icon className="h-4 w-4" strokeWidth={1.5} />;
   return (
     <IconAction tip={button.label} disabledReason={button.disabledReason}>
       <Button
         variant="quiet"
-        size="icon-compact"
+        size={showLabel ? "compact" : "icon-compact"}
+        className={showLabel ? "max-w-full px-1.5" : undefined}
         aria-label={button.label}
         onClick={button.onClick}
       >
         {icon}
+        {showLabel && <span className="truncate">{button.label}</span>}
       </Button>
     </IconAction>
   );
