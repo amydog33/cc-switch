@@ -34,6 +34,13 @@ const example = {
 };
 
 describe("OpenCode clipboard parsing", () => {
+  it("defaults an unspecified protocol to OpenAI Responses", () => {
+    expect(emptyDraft.format).toBe("openai_responses");
+    expect(parseQuickImport(JSON.stringify({ name: "Demo" }))).toEqual({
+      name: "Demo",
+    });
+  });
+
   it("selects the requested TOML provider and its credentials only", () => {
     expect(
       parseQuickImport(`model_provider = "SELECTED"

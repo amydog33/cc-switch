@@ -302,7 +302,7 @@ describe("App integration with MSW", () => {
         expect.objectContaining({
           id: "测试-api",
           settingsConfig: {
-            npm: "@ai-sdk/openai-compatible",
+            npm: "@ai-sdk/openai",
             options: {
               baseURL: "https://example.com/v1",
               apiKey: "example-only",

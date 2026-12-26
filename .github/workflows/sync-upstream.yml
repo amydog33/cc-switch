@@ -3,10 +3,10 @@ name: Sync stable CC Switch and release Windows x64
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/sync-upstream.yml']
+    paths: [".github/workflows/sync-upstream.yml"]
   workflow_dispatch:
   schedule:
-    - cron: '17 */6 * * *'
+    - cron: "17 */6 * * *"
 
 permissions:
   contents: read
@@ -38,15 +38,13 @@ jobs:
           tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq 'select(.draft == false and .prerelease == false) | .tag_name')
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           current=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // "v0.0.0"')
-          # Fork update between stable releases: 4.0.63-2 < 4.0.63-3 < 4.0.63.
-          if [[ "$current" =~ ^v4\.0\.63-[12]$ ]]; then
+          # Fork update between stable releases: 4.0.63-2 < 4.0.63-3 < 4.0.63-4 < 4.0.63.
+          if [[ "$current" =~ ^v4\.0\.63-[123]$ ]]; then
             current=v4.0.62
           fi
           if [[ "$tag" == v4.0.62 && "$current" == v4.0.62 ]]; then
-            echo "tag=v4.0.63-3" >> "$GITHUB_OUTPUT"
+            echo "tag=v4.0.63-4" >> "$GITHUB_OUTPUT"
             exit 0
-          elif [[ "$current" == v4.0.63-3 ]]; then
-            current=v4.0.62
           fi
           [[ "$current" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "Upstream: $tag; installed channel: $current" >> "$GITHUB_STEP_SUMMARY"
@@ -65,7 +63,7 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" == v4.0.63-3 ]]; then TAG=v4.0.62; fi
+          if [[ "$TAG" == v4.0.63-4 ]]; then TAG=v4.0.62; fi
           git fetch --no-tags "https://github.com/$UPSTREAM.git" "refs/tags/$TAG"
           upstream=$(git rev-parse 'FETCH_HEAD^{commit}')
           if ! git merge-base --is-ancestor "$upstream" HEAD; then
@@ -105,7 +103,7 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         id: node
         with:
-          node-version: '22'
+          node-version: "22"
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       # Release dependencies only. Keep debug/test caches, workspace binaries,
@@ -118,6 +116,19 @@ jobs:
           shared-key: windows-2022-x64-release-v1
           cache-bin: false
           cache-workspace-crates: false
+      # GitHub-hosted runners are fresh VMs. rust-cache restores dependency
+      # artifacts, while sccache reuses matching rustc results across source
+      # commits and persists them in GitHub Actions' cache backend.
+      - name: Set up sccache for Rust releases
+        uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
+        with:
+          version: v0.16.0
+      - name: Enable sccache for Rust builds
+        shell: pwsh
+        run: |
+          "SCCACHE_GHA_ENABLED=true" >> $env:GITHUB_ENV
+          "RUSTC_WRAPPER=sccache" >> $env:GITHUB_ENV
+          sccache --start-server
       - name: Install pinned dependencies
         run: |
           "Cache hits: pnpm=${{ steps.node.outputs.cache-hit }}, Rust=${{ steps.rust.outputs.cache-hit }}" >> $env:GITHUB_STEP_SUMMARY
@@ -132,10 +143,10 @@ jobs:
         if: needs.sync.outputs.tag != ''
         shell: pwsh
         run: |
-          if ($env:TAG -eq 'v4.0.63-3') {
+          if ($env:TAG -eq 'v4.0.63-4') {
             foreach ($file in @('src-tauri/tauri.conf.json','src-tauri/Cargo.toml','src-tauri/Cargo.lock','package.json')) {
               $text = Get-Content -LiteralPath $file -Raw -Encoding utf8
-              $text.Replace('"4.0.62"','"4.0.63-3"') | Set-Content -LiteralPath $file -NoNewline -Encoding utf8NoBOM
+              $text.Replace('"4.0.62"','"4.0.63-4"') | Set-Content -LiteralPath $file -NoNewline -Encoding utf8NoBOM
             }
           }
           '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Encoding utf8NoBOM fork-build.json
@@ -153,6 +164,10 @@ jobs:
           Copy-Item -LiteralPath "$root/cc-switch.exe" -Destination "$portable/cc-switch.exe"
           'portable=true' | Set-Content -Encoding ascii -LiteralPath "$portable/portable.ini"
           Compress-Archive -Path "$portable/*" -DestinationPath "$out/$name-Portable.zip"
+      - name: Report sccache statistics
+        if: always()
+        shell: pwsh
+        run: sccache --show-stats
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: needs.sync.outputs.tag != ''
         with:
@@ -234,7 +249,7 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$SOURCE_SHA"
           base="$TAG"
-          if [[ "$TAG" == v4.0.63-3 ]]; then base=v4.0.62; fi
+          if [[ "$TAG" == v4.0.63-4 ]]; then base=v4.0.62; fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --latest \
             --title "CC Switch $TAG · 中文标识版 (Windows x64)" \
             --notes "基于 [CC Switch $base](https://github.com/$UPSTREAM/releases/tag/$base)。在 OpenCode 供应商页点击「快速导入」，可识别剪贴板中的配置文本、JSON、TOML 和 CC Switch 链接，支持中文标识、模型多选、自定义请求头。导入后可在原生表单中编辑，列表自动刷新，无需 Python。首次请安装 Windows.msi，之后可在应用内检查更新。便携版需手动更换。此为 amydog33 维护的非官方版本。" \

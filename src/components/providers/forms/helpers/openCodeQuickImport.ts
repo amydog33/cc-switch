@@ -25,7 +25,7 @@ export const emptyDraft: ImportDraft = {
   providerId: "",
   endpoint: "",
   apiKey: "",
-  format: "openai_chat",
+  format: "openai_responses",
   model: "",
   catalog: "",
   headers: {},
