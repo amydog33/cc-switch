@@ -343,7 +343,8 @@ describe("App integration with MSW", () => {
       expect(readText).not.toHaveBeenCalled();
       fireEvent.click(button);
       expect(readText).toHaveBeenCalledOnce();
-      // The first open loads the real dialog, including the model picker, lazily.
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      // The first open loads the content page, including the model picker, lazily.
       await screen.findByDisplayValue("测试-api", {}, { timeout: 15000 });
       expect(add).not.toHaveBeenCalled();
       const invalidate = vi.spyOn(client, "invalidateQueries");

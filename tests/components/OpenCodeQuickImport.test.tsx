@@ -224,6 +224,30 @@ const fetchList = () =>
 afterEach(() => vi.restoreAllMocks());
 
 describe("OpenCode quick import dialog", () => {
+  it("opens as a content page and lets a third-party preset replace the draft", async () => {
+    show();
+    await screen.findByDisplayValue(example.name);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    const search = screen.getByRole("searchbox", {
+      name: "providerPreset.searchAriaLabel",
+    });
+    fireEvent.change(search, { target: { value: "TokenPlus" } });
+    const preset = await screen.findByRole("button", { name: "TokenPlus" });
+    fireEvent.click(preset);
+
+    expect(screen.getByLabelText("deeplink.providerName")).toHaveValue(
+      "TokenPlus",
+    );
+    expect(screen.getByLabelText("opencode.baseUrl")).toHaveValue(
+      "https://api.tokenplus.cn/v1",
+    );
+    expect(screen.getByLabelText("API Key")).toHaveValue("");
+    expect(screen.getByLabelText("deeplink.apiFormat")).toHaveTextContent(
+      "OpenAI Chat Completions",
+    );
+  });
+
   it("ignores the previous model list when the connection has changed", async () => {
     let finish!: (models: modelFetch.FetchedModel[]) => void;
     const response = new Promise<modelFetch.FetchedModel[]>((resolve) => {

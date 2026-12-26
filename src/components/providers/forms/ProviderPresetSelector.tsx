@@ -242,7 +242,7 @@ export function ProviderPresetSelector({
 
 // ─── 图标块 ─────────────────────────────────────────────────────────────────
 
-function PresetIconBox({ preset }: { preset?: AnyPreset }) {
+export function PresetIconBox({ preset }: { preset?: AnyPreset }) {
   const { t } = useTranslation();
   if (preset?.icon) {
     return (
@@ -896,7 +896,7 @@ function CategoryButton({
   );
 }
 
-function PresetRow({
+export function PresetRow({
   icon,
   name,
   detail,

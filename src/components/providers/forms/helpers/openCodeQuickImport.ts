@@ -2,6 +2,7 @@ import { parse as parseToml } from "smol-toml";
 import { isPlainObject, isValidHttpHeaderName } from "@/lib/requestOverrides";
 import { generateUUID } from "@/utils/uuid";
 import { OPENCODE_DEFAULT_NPM } from "./opencodeFormUtils";
+import type { OpenCodeProviderPreset } from "@/config/opencodeProviderPresets";
 
 export const formats = {
   openai_chat: { label: "OpenAI Chat Completions", npm: OPENCODE_DEFAULT_NPM },
@@ -288,7 +289,37 @@ export const modelIds = (text: string) => [
   ),
 ];
 
-export function quickProvider(draft: ImportDraft, addToLive: boolean) {
+export function presetDraft(
+  preset: OpenCodeProviderPreset,
+  name: string,
+): ImportDraft | undefined {
+  const { npm, options, models } = preset.settingsConfig;
+  const format = (Object.keys(formats) as ImportDraft["format"][]).find(
+    (key) => formats[key].npm === npm,
+  );
+  if (!format || !options.baseURL || !httpUrl(options.baseURL)) return;
+  return {
+    ...emptyDraft,
+    name,
+    format,
+    endpoint: options.baseURL,
+    model: Object.keys(models).join(", "),
+    headers: { ...options.headers },
+  };
+}
+
+export function quickProvider(
+  draft: ImportDraft,
+  addToLive: boolean,
+  preset?: OpenCodeProviderPreset,
+) {
+  if (
+    preset &&
+    (preset.settingsConfig.options.baseURL !== draft.endpoint.trim() ||
+      preset.settingsConfig.npm !== formats[draft.format].npm)
+  )
+    preset = undefined;
+  const config = preset?.settingsConfig;
   const name = draft.name.trim();
   const slug =
     name
@@ -297,6 +328,12 @@ export function quickProvider(draft: ImportDraft, addToLive: boolean) {
       ?.join("-") || "provider";
   return {
     name,
+    ...(preset && {
+      websiteUrl: preset.websiteUrl,
+      category: preset.category,
+      icon: preset.icon,
+      iconColor: preset.iconColor,
+    }),
     providerKey:
       draft.providerId.trim().toLowerCase() ||
       `${slug}-${generateUUID().replace(/-/g, "")}`,
@@ -304,6 +341,9 @@ export function quickProvider(draft: ImportDraft, addToLive: boolean) {
     settingsConfig: {
       npm: formats[draft.format].npm,
       options: {
+        ...(config?.options.setCacheKey !== undefined && {
+          setCacheKey: config.options.setCacheKey,
+        }),
         baseURL: draft.endpoint.trim(),
         apiKey: draft.apiKey.trim(),
         ...(Object.keys(draft.headers).length
@@ -311,7 +351,12 @@ export function quickProvider(draft: ImportDraft, addToLive: boolean) {
           : {}),
       },
       models: Object.fromEntries(
-        modelIds(draft.model).map((id) => [id, { name: id }]),
+        modelIds(draft.model).map((id) => [
+          id,
+          config && Object.prototype.hasOwnProperty.call(config.models, id)
+            ? config.models[id]
+            : { name: id },
+        ]),
       ),
     },
   };

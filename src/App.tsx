@@ -1025,6 +1025,7 @@ function App() {
   // 添加 / 编辑 / 用量脚本面板只盖住内容区，侧栏还能点。离开当前页就把它们关掉：
   // 面板的 appId 跟着 activeApp 走，开着切应用会把 A 应用的供应商保存进 B 应用
   const closeProviderPanels = () => {
+    setQuickImport(null);
     setIsAddOpen(false);
     editProviderStore.close();
     setUsageProvider(null);

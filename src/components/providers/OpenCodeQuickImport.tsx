@@ -1,16 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { ClipboardPaste, Loader2 } from "lucide-react";
+import { ClipboardPaste, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { FullScreenPanel } from "@/components/common/FullScreenPanel";
 import { ImeSafeInput } from "@/components/ui/ime-safe-input";
 import { Input } from "@/components/ui/input";
 import {
@@ -21,6 +14,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import {
+  PresetIconBox,
+  PresetRow,
+  getVisiblePresetEntries,
+} from "./forms/ProviderPresetSelector";
+import {
+  opencodeProviderPresets,
+  type OpenCodeProviderPreset,
+} from "@/config/opencodeProviderPresets";
+import {
+  presetGroup,
+  presetDisplayName,
+  presetDomain,
+} from "./forms/presetGroups";
 import { providersApi } from "@/lib/api/providers";
 import {
   fetchModelsForConfig,
@@ -39,6 +46,7 @@ import {
   mergeDraft,
   modelIds,
   parseQuickImport,
+  presetDraft,
   quickProvider,
   validHeaders,
   type ImportDraft,
@@ -51,6 +59,87 @@ interface Props {
 }
 
 const label = "block text-caption font-medium text-fg-1";
+
+// Keep regional variants independently selectable without a second picker.
+const presets = opencodeProviderPresets.flatMap((preset, index) => {
+  if (
+    presetGroup(preset) !== "thirdparty" ||
+    preset.isCustomTemplate ||
+    !presetDraft(preset, preset.name)
+  )
+    return [];
+  return [{ id: String(index), preset }];
+});
+
+const ThirdPartyPresets = memo(function ThirdPartyPresets({
+  selected,
+  onSelect,
+}: {
+  selected?: OpenCodeProviderPreset;
+  onSelect: (preset: OpenCodeProviderPreset) => void;
+}) {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const matches = getVisiblePresetEntries(presets, { query, t });
+  return (
+    <section
+      aria-labelledby="qi-presets"
+      className="space-y-3 border-t border-border pt-4"
+    >
+      <div className="flex items-center gap-4">
+        <h2
+          id="qi-presets"
+          className="shrink-0 text-body font-semibold text-fg-1"
+        >
+          {t("providerPreset.group.thirdparty")}{" "}
+          <span className="ms-1 text-caption font-normal tabular-nums text-fg-3">
+            {matches.length}
+          </span>
+        </h2>
+        <div
+          className="relative ms-auto w-full max-w-sm"
+          data-unsaved-ignore=""
+        >
+          <Search
+            className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-3"
+            strokeWidth={1.5}
+          />
+          <Input
+            type="search"
+            className="ps-9"
+            value={query}
+            placeholder={t("providerPreset.searchAriaLabel")}
+            aria-label={t("providerPreset.searchAriaLabel")}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+      </div>
+      <div
+        className="grid grid-cols-2 gap-2 xl:grid-cols-3"
+        data-unsaved-edit=""
+      >
+        {matches.map(({ id }) => {
+          const preset = opencodeProviderPresets[Number(id)];
+          return (
+            <PresetRow
+              key={id}
+              icon={<PresetIconBox preset={preset} />}
+              name={presetDisplayName(preset, t)}
+              detail={presetDomain(preset)}
+              selected={selected === preset}
+              onClick={() => onSelect(preset)}
+            />
+          );
+        })}
+      </div>
+      {!matches.length && (
+        <p role="status" className="break-words text-caption text-fg-2">
+          {t("providerPreset.noResults", { query: query.trim() })}
+        </p>
+      )}
+    </section>
+  );
+});
 
 export default function OpenCodeQuickImport({
   clipboard,
@@ -66,6 +155,8 @@ export default function OpenCodeQuickImport({
   const [live, setLive] = useState(true);
   const [models, setModels] = useState<FetchedModel[]>([]);
   const [fetching, setFetching] = useState(false);
+  const [selected, setSelected] = useState<OpenCodeProviderPreset>();
+  const formRef = useRef<HTMLFieldSetElement>(null);
   const readId = useRef(0);
   const fetchId = useRef(0);
   const submitting = useRef(false);
@@ -80,6 +171,7 @@ export default function OpenCodeQuickImport({
 
   function edit(change: Partial<ImportDraft>) {
     readId.current++;
+    if (change.endpoint !== undefined || change.format) setSelected(undefined);
     setError("");
     if (
       change.endpoint !== undefined ||
@@ -92,6 +184,22 @@ export default function OpenCodeQuickImport({
     setDraft((prev) => ({ ...prev, ...change }));
   }
 
+  const selectPreset = useCallback(
+    (preset: OpenCodeProviderPreset) => {
+      const next = presetDraft(preset, presetDisplayName(preset, t));
+      if (!next || submitting.current) return;
+      readId.current++;
+      resetModels();
+      setError("");
+      setFilled(false);
+      setSelected(preset);
+      setDraft(next);
+      formRef.current?.scrollIntoView?.({ block: "start" });
+      formRef.current?.querySelector<HTMLInputElement>("#qi-key")?.focus();
+    },
+    [t],
+  );
+
   async function fill(source: Promise<string>, initial = false) {
     const id = ++readId.current;
     const value = parseQuickImport(await source.catch(() => ""));
@@ -101,6 +209,7 @@ export default function OpenCodeQuickImport({
       return;
     }
     resetModels();
+    setSelected(undefined);
     setDraft((prev) => mergeDraft(prev, value));
     setFilled(true);
     setError("");
@@ -184,7 +293,7 @@ export default function OpenCodeQuickImport({
     setSaving(true);
     setError("");
     try {
-      const input = quickProvider(draft, live);
+      const input = quickProvider(draft, live, selected);
       // Re-read both sources at confirmation time, including providers added outside CCS.
       const [saved, current] = await Promise.all([
         providersApi.getAll("opencode"),
@@ -217,14 +326,58 @@ export default function OpenCodeQuickImport({
   }
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !submitting.current) onClose();
+    <FullScreenPanel
+      isOpen
+      title={t("opencode.quickImport.title")}
+      subtitle="OpenCode"
+      trackUnsavedChanges
+      onClose={() => {
+        if (!submitting.current) onClose();
       }}
+      actions={
+        <Button
+          type="button"
+          variant="outline"
+          size="compact"
+          disabled={saving}
+          onClick={() =>
+            void fill(navigator.clipboard?.readText?.() ?? Promise.resolve(""))
+          }
+        >
+          <ClipboardPaste className="size-3.5" />
+          {t("opencode.quickImport.read")}
+        </Button>
+      }
+      contentClassName="py-4"
+      footer={
+        <>
+          <div className="me-auto flex items-center gap-2">
+            <Switch
+              size="sm"
+              id="qi-live"
+              checked={live}
+              onCheckedChange={setLive}
+              disabled={saving}
+            />
+            <label
+              className="cursor-pointer text-caption text-fg-2"
+              htmlFor="qi-live"
+            >
+              {t("deeplink.addToAppAfterImport", { app: "OpenCode" })}
+            </label>
+          </div>
+          <Button variant="quiet" disabled={saving} onClick={onClose}>
+            {t("common.cancel")}
+          </Button>
+          <Button variant="solid" disabled={saving || fetching} onClick={save}>
+            {saving && <Loader2 className="size-4 animate-spin" />}
+            {t("deeplink.import")}
+          </Button>
+        </>
+      }
     >
-      <DialogContent
-        className="max-w-[min(570px,94vw)]"
+      <div
+        className="mx-auto w-full max-w-5xl space-y-4"
         onPaste={(e) => {
           if (saving || !e.currentTarget.contains(e.target as Node)) return;
           const text = e.clipboardData.getData("text/plain");
@@ -239,34 +392,16 @@ export default function OpenCodeQuickImport({
           void fill(Promise.resolve(text));
         }}
       >
-        <DialogHeader>
-          <div className="flex items-center justify-between gap-2">
-            <DialogTitle>{t("opencode.quickImport.title")}</DialogTitle>
-            <Button
-              type="button"
-              variant="outline"
-              size="compact"
-              disabled={saving}
-              onClick={() =>
-                void fill(
-                  navigator.clipboard?.readText?.() ?? Promise.resolve(""),
-                )
-              }
-            >
-              <ClipboardPaste className="size-3.5" />
-              {t("opencode.quickImport.read")}
-            </Button>
-          </div>
-          <DialogDescription className="text-caption" aria-live="polite">
+        <fieldset
+          ref={formRef}
+          disabled={saving}
+          className="min-w-0 space-y-3 scroll-mt-4"
+        >
+          <p className="text-caption text-fg-2" aria-live="polite">
             {filled
               ? t("opencode.quickImport.review")
               : t("opencode.quickImport.hint")}
-          </DialogDescription>
-        </DialogHeader>
-        <fieldset
-          disabled={saving}
-          className="min-h-0 min-w-0 flex-auto space-y-3 overflow-y-auto px-6 pb-4 pt-1"
-        >
+          </p>
           <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
             <div className="space-y-1.5">
               <label className={label} htmlFor="qi-name">
@@ -274,6 +409,7 @@ export default function OpenCodeQuickImport({
               </label>
               <ImeSafeInput
                 id="qi-name"
+                autoFocus
                 value={draft.name}
                 onValueChange={(name) => edit({ name })}
               />
@@ -336,37 +472,39 @@ export default function OpenCodeQuickImport({
               </Select>
             </div>
           </div>
-          <ApiKeyInput
-            id="qi-key"
-            value={draft.apiKey}
-            onChange={(apiKey) => edit({ apiKey })}
-          />
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-3">
-              <label className={label} htmlFor="qi-model">
-                {t("opencode.modelId")}
-              </label>
-              <FetchedModelPicker
-                models={models}
-                configuredModelIds={ids}
-                onFetch={fetchModels}
-                isFetching={fetching}
-                onApply={({ add, remove }) =>
-                  edit({
-                    model: [
-                      ...ids.filter((id) => !remove.includes(id)),
-                      ...add,
-                    ].join(", "),
-                  })
-                }
+          <div className="grid grid-cols-2 items-end gap-3">
+            <ApiKeyInput
+              id="qi-key"
+              value={draft.apiKey}
+              onChange={(apiKey) => edit({ apiKey })}
+            />
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex items-center justify-between gap-1">
+                <label className={label} htmlFor="qi-model">
+                  {t("opencode.modelId")}
+                </label>
+                <FetchedModelPicker
+                  models={models}
+                  configuredModelIds={ids}
+                  onFetch={fetchModels}
+                  isFetching={fetching}
+                  onApply={({ add, remove }) =>
+                    edit({
+                      model: [
+                        ...ids.filter((id) => !remove.includes(id)),
+                        ...add,
+                      ].join(", "),
+                    })
+                  }
+                />
+              </div>
+              <Input
+                id="qi-model"
+                placeholder={t("opencode.quickImport.models")}
+                value={draft.model}
+                onChange={(e) => edit({ model: e.target.value })}
               />
             </div>
-            <Input
-              id="qi-model"
-              placeholder={t("opencode.quickImport.models")}
-              value={draft.model}
-              onChange={(e) => edit({ model: e.target.value })}
-            />
           </div>
           <details className="space-y-3 pb-1">
             <summary className="cursor-pointer text-caption font-medium text-fg-2 hover:text-fg-1">
@@ -389,37 +527,16 @@ export default function OpenCodeQuickImport({
               onHeadersChange={(headers) => edit({ headers })}
             />
           </details>
+          {error && (
+            <p role="alert" className="text-caption text-danger-text">
+              {error}
+            </p>
+          )}
         </fieldset>
-        {error && (
-          <p role="alert" className="px-6 py-1 text-caption text-danger-text">
-            {error}
-          </p>
-        )}
-        <DialogFooter className="flex-wrap border-t border-border pt-4">
-          <div className="me-auto flex items-center gap-2">
-            <Switch
-              size="sm"
-              id="qi-live"
-              checked={live}
-              onCheckedChange={setLive}
-              disabled={saving}
-            />
-            <label
-              className="cursor-pointer text-caption text-fg-2"
-              htmlFor="qi-live"
-            >
-              {t("deeplink.addToAppAfterImport", { app: "OpenCode" })}
-            </label>
-          </div>
-          <Button variant="quiet" disabled={saving} onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <Button variant="solid" disabled={saving || fetching} onClick={save}>
-            {saving && <Loader2 className="size-4 animate-spin" />}
-            {t("deeplink.import")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        <fieldset disabled={saving} className="min-w-0">
+          <ThirdPartyPresets selected={selected} onSelect={selectPreset} />
+        </fieldset>
+      </div>
+    </FullScreenPanel>
   );
 }
