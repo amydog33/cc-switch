@@ -255,6 +255,33 @@ describe("App integration with MSW", () => {
     localStorage.removeItem("cc-switch-last-app");
   });
 
+  it("refreshes OpenCode providers from disk without restarting", async () => {
+    localStorage.setItem("cc-switch-last-app", "opencode");
+    const sync = vi.spyOn(providersApi, "importOpenCodeFromLive");
+    try {
+      sync.mockRejectedValueOnce(new Error("sync failed")).mockResolvedValue(1);
+      const { default: App } = await import("@/App");
+      const { client } = renderApp(App);
+      const button = await screen.findByRole("button", {
+        name: /刷新|refresh/i,
+      });
+      fireEvent.click(button);
+      await waitFor(() => expect(toastErrorMock).toHaveBeenCalled());
+      const invalidate = vi.spyOn(client, "invalidateQueries");
+      fireEvent.click(button);
+      await waitFor(() => expect(toastSuccessMock).toHaveBeenCalled());
+      expect(sync).toHaveBeenCalledTimes(2);
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: ["providers", "opencode"],
+      });
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: ["opencodeLiveProviderIds"],
+      });
+    } finally {
+      sync.mockRestore();
+    }
+  }, 30000);
+
   it("covers basic provider flows via real hooks", async () => {
     const { default: App } = await import("@/App");
     renderApp(App);

@@ -17,6 +17,7 @@ import {
   KeyRound,
   MoreHorizontal,
   Plus,
+  RefreshCw,
   Search,
 } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -275,6 +276,28 @@ function App() {
   }, []);
   // 供应商搜索面板：页头按钮和 ⌘F 都能打开；换应用或离开供应商页就收起
   const [providerSearchOpen, setProviderSearchOpen] = useState(false);
+  const [refreshingOpenCode, setRefreshingOpenCode] = useState(false);
+  const refreshOpenCode = async () => {
+    if (refreshingOpenCode) return;
+    setRefreshingOpenCode(true);
+    try {
+      const count = await providersApi.importOpenCodeFromLive();
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["providers", "opencode"] }),
+        refreshAdditiveLiveState(queryClient, "opencode"),
+        providersApi.updateTrayMenu().catch(console.warn),
+      ]);
+      toast.success(
+        i18n.language.startsWith("zh")
+          ? `已刷新，新增或更新 ${count} 个供应商`
+          : `OpenCode: ${count} providers added or updated`,
+      );
+    } catch (error) {
+      toast.error(extractErrorMessage(error) || t("settings.importFailed"));
+    } finally {
+      setRefreshingOpenCode(false);
+    }
+  };
   const [connectionStatusSlot, setConnectionStatusSlot] =
     useState<HTMLDivElement | null>(null);
   const isQoder = activeApp === "qoder";
@@ -1592,6 +1615,23 @@ function App() {
               {t("appPage.webUi")}
               <ExternalLink className="h-3.5 w-3.5" />
             </Button>
+          )}
+          {currentView === "providers" && activeApp === "opencode" && (
+            <HoverTip content={t("common.refresh")}>
+              <Button
+                variant="quiet"
+                size="icon-compact"
+                className="h-8 w-8"
+                aria-label={t("common.refresh")}
+                aria-busy={refreshingOpenCode}
+                disabled={refreshingOpenCode}
+                onClick={refreshOpenCode}
+              >
+                <RefreshCw
+                  className={`h-4 w-4 ${refreshingOpenCode ? "animate-spin" : ""}`}
+                />
+              </Button>
+            </HoverTip>
           )}
           {currentView === "providers" &&
             (settingsData?.showProviderSearch ?? true) && (
