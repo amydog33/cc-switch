@@ -128,6 +128,7 @@ import { Button } from "@/components/ui/button";
 import { HoverTip } from "@/components/ui/hover-tip";
 import { HelpTip } from "@/components/ui/help-tip";
 import { PageTabs } from "@/components/ui/page-tabs";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -285,9 +286,6 @@ function App() {
   const [cardView, setCardView] = useState(
     () => localStorage.getItem("cc-switch-provider-view") === "cards",
   );
-  const viewAction = cardView
-    ? t("provider.switchToList")
-    : t("provider.switchToCards");
   const [quickImport, setQuickImport] = useState<Promise<string> | null>(null);
   useEffect(() => {
     if (activeApp !== "opencode" || currentView !== "providers")
@@ -1633,6 +1631,21 @@ function App() {
               <ExternalLink className="h-3.5 w-3.5" />
             </Button>
           )}
+          {currentView === "providers" && (
+            <HoverTip content={t("provider.addProvider")}>
+              <Button
+                variant="quiet"
+                size="icon-compact"
+                className="h-8 w-8"
+                data-tour="add-provider"
+                aria-label={t("provider.addProvider")}
+                aria-haspopup="dialog"
+                onClick={() => openAddProvider(currentModeView)}
+              >
+                <Plus className="h-[18px] w-[18px]" />
+              </Button>
+            </HoverTip>
+          )}
           {currentView === "providers" && activeApp === "opencode" && (
             <Button
               variant="quiet"
@@ -1672,29 +1685,6 @@ function App() {
               </Button>
             </HoverTip>
           )}
-          {currentView === "providers" && (
-            <HoverTip content={viewAction}>
-              <Button
-                variant="quiet"
-                size="icon-compact"
-                className="h-8 w-8"
-                aria-label={viewAction}
-                onClick={() => {
-                  setCardView(!cardView);
-                  localStorage.setItem(
-                    "cc-switch-provider-view",
-                    cardView ? "list" : "cards",
-                  );
-                }}
-              >
-                {cardView ? (
-                  <List className="h-4 w-4" />
-                ) : (
-                  <LayoutGrid className="h-4 w-4" />
-                )}
-              </Button>
-            </HoverTip>
-          )}
           {currentView === "providers" &&
             (settingsData?.showProviderSearch ?? true) && (
               <HoverTip
@@ -1715,15 +1705,36 @@ function App() {
               </HoverTip>
             )}
           {currentView === "providers" && (
-            <Button
-              variant="solid"
-              size="regular"
-              data-tour="add-provider"
-              onClick={() => openAddProvider(currentModeView)}
-            >
-              <Plus className="h-4 w-4" />
-              {t("provider.addProvider")}
-            </Button>
+            <SegmentedControl<"list" | "cards">
+              aria-label={t("provider.viewMode")}
+              size="sm"
+              className="h-control shrink-0 [&>span]:bg-action [&>button[aria-pressed=true]]:text-action-fg"
+              value={cardView ? "cards" : "list"}
+              onValueChange={(view) => {
+                setCardView(view === "cards");
+                localStorage.setItem("cc-switch-provider-view", view);
+              }}
+              items={[
+                {
+                  value: "list",
+                  icon: List,
+                  label: (
+                    <span className="sr-only min-[960px]:not-sr-only">
+                      {t("provider.listView")}
+                    </span>
+                  ),
+                },
+                {
+                  value: "cards",
+                  icon: LayoutGrid,
+                  label: (
+                    <span className="sr-only min-[960px]:not-sr-only">
+                      {t("provider.cardView")}
+                    </span>
+                  ),
+                },
+              ]}
+            />
           )}
           {currentView === "hermesMemory" && (
             <Suspense fallback={null}>

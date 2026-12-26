@@ -265,21 +265,43 @@ describe("App integration with MSW", () => {
     const first = renderApp(App);
     const list = await screen.findByTestId("provider-list");
     expect(list).toHaveAttribute("data-view", "list");
-    fireEvent.click(
-      screen.getByRole("button", {
-        name: /切换到卡片视图|switch to card view|provider.switchToCards/i,
-      }),
-    );
+    const listName = /^(列表|List|provider.listView)$/i;
+    const cardsName = /^(卡片|Cards|provider.cardView)$/i;
+    const listButton = screen.getByRole("button", {
+      name: listName,
+      pressed: true,
+    });
+    const cardsButton = screen.getByRole("button", {
+      name: cardsName,
+      pressed: false,
+    });
+    const add = screen.getByRole("button", {
+      name: /^(添加供应商|Add provider|provider.addProvider)$/i,
+    });
+    const quickImport = screen.getByRole("button", {
+      name: /快速导入|quick import|quickImport.title/i,
+    });
+    expect(add).toHaveAttribute("data-tour", "add-provider");
+    expect(add.nextElementSibling).toBe(quickImport);
+    expect(
+      quickImport.compareDocumentPosition(listButton) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    fireEvent.click(cardsButton);
+    expect(cardsButton).toHaveAttribute("aria-pressed", "true");
+    expect(listButton).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(cardsButton);
     expect(list).toHaveAttribute("data-view", "cards");
     first.unmount();
     first.client.clear();
     renderApp(App);
     const restored = await screen.findByTestId("provider-list");
     expect(restored).toHaveAttribute("data-view", "cards");
+    expect(
+      screen.getByRole("button", { name: cardsName, pressed: true }),
+    ).toBeInTheDocument();
     fireEvent.click(
-      screen.getByRole("button", {
-        name: /切换到列表视图|switch to list view|provider.switchToList/i,
-      }),
+      screen.getByRole("button", { name: listName, pressed: false }),
     );
     expect(restored).toHaveAttribute("data-view", "list");
     expect(localStorage.getItem("cc-switch-provider-view")).toBe("list");

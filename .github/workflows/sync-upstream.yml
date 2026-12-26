@@ -38,16 +38,16 @@ jobs:
           tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq 'select(.draft == false and .prerelease == false) | .tag_name')
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           current=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false and .prerelease == false)][0].tag_name // "v0.0.0"')
-          # Fork update between stable releases: 4.0.63-4 < 4.0.63-5 < 4.0.63.
-          if [[ "$current" == v4.0.63-5 && "$tag" == v4.0.62 ]]; then
+          # Fork update between stable releases: 4.0.63-5 < 4.0.63-6 < 4.0.63.
+          if [[ "$current" == v4.0.63-6 && "$tag" == v4.0.62 ]]; then
             echo "Already published $current for $tag" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          if [[ "$current" =~ ^v4\.0\.63-[1-5]$ ]]; then
+          if [[ "$current" =~ ^v4\.0\.63-[1-6]$ ]]; then
             current=v4.0.62
           fi
           if [[ "$tag" == v4.0.62 && "$current" == v4.0.62 ]]; then
-            echo "tag=v4.0.63-5" >> "$GITHUB_OUTPUT"
+            echo "tag=v4.0.63-6" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           [[ "$current" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
@@ -67,7 +67,7 @@ jobs:
           TAG: ${{ steps.plan.outputs.tag }}
         run: |
           set -euo pipefail
-          if [[ "$TAG" == v4.0.63-5 ]]; then TAG=v4.0.62; fi
+          if [[ "$TAG" == v4.0.63-6 ]]; then TAG=v4.0.62; fi
           git fetch --no-tags "https://github.com/$UPSTREAM.git" "refs/tags/$TAG"
           upstream=$(git rev-parse 'FETCH_HEAD^{commit}')
           if ! git merge-base --is-ancestor "$upstream" HEAD; then
@@ -162,10 +162,10 @@ jobs:
         if: needs.sync.outputs.tag != ''
         shell: pwsh
         run: |
-          if ($env:TAG -eq 'v4.0.63-5') {
+          if ($env:TAG -eq 'v4.0.63-6') {
             foreach ($file in @('src-tauri/tauri.conf.json','src-tauri/Cargo.toml','src-tauri/Cargo.lock','package.json')) {
               $text = Get-Content -LiteralPath $file -Raw -Encoding utf8
-              $text.Replace('"4.0.62"','"4.0.63-5"') | Set-Content -LiteralPath $file -NoNewline -Encoding utf8NoBOM
+              $text.Replace('"4.0.62"','"4.0.63-6"') | Set-Content -LiteralPath $file -NoNewline -Encoding utf8NoBOM
             }
           }
           '{"bundle":{"createUpdaterArtifacts":false}}' | Set-Content -Encoding utf8NoBOM fork-build.json
@@ -258,7 +258,7 @@ jobs:
           jq -n --arg version "${TAG#v}" --arg date "$(date -u +%FT%TZ)" \
             --arg signature "$(cat "assets/$msi.sig")" \
             --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$msi" \
-            '{version:$version,notes:("CC Switch v"+$version+" · 供应商页可一键切换卡片和列表，记住上次选择。卡片随窗口宽度自动分列，支持拖拽排序。"),pub_date:$date,platforms:{"windows-x86_64":{signature:$signature,url:$url}}}' > assets/latest.json
+            '{version:$version,notes:("CC Switch v"+$version+" · 供应商页右上角新增「列表｜卡片」切换按钮，橙色标出当前视图。手动添加移至「＋」，在 OpenCode 中紧挨「快速导入」。"),pub_date:$date,platforms:{"windows-x86_64":{signature:$signature,url:$url}}}' > assets/latest.json
           cd assets
           sha256sum *.msi *.zip > SHA256SUMS.txt
       - name: Publish one complete GitHub release
@@ -268,9 +268,9 @@ jobs:
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$SOURCE_SHA"
           base="$TAG"
-          if [[ "$TAG" == v4.0.63-5 ]]; then base=v4.0.62; fi
+          if [[ "$TAG" == v4.0.63-6 ]]; then base=v4.0.62; fi
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" --latest \
             --title "CC Switch $TAG · 中文标识版 (Windows x64)" \
-            --notes "基于 [CC Switch $base](https://github.com/$UPSTREAM/releases/tag/$base)。点击供应商页右上角的网格或列表图标即可切换视图。默认使用列表，自动记住上次选择。卡片随窗口宽度自动分列，两种视图共用分组和拖拽顺序。保留 OpenCode 快速导入、中文标识、模型多选和自定义请求头。首次请安装 Windows.msi，之后可在应用内检查更新。便携版需手动更换。此为 amydog33 维护的非官方版本。" \
+            --notes "基于 [CC Switch $base](https://github.com/$UPSTREAM/releases/tag/$base)。供应商页右上角可直接选择「列表」或「卡片」，橙色标出当前视图，重启后仍保留选择。手动添加改为「＋」按钮，在 OpenCode 中位于「快速导入」左侧。保留中文标识、分组、搜索和拖拽排序。首次请安装 Windows.msi，之后可在应用内检查更新。便携版需手动更换。此为 amydog33 维护的非官方版本。" \
             "assets/CC-Switch-$TAG-Windows.msi" "assets/CC-Switch-$TAG-Windows.msi.sig" \
             "assets/CC-Switch-$TAG-Windows-Portable.zip" assets/latest.json assets/SHA256SUMS.txt
