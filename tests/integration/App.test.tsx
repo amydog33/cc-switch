@@ -283,6 +283,15 @@ describe("App integration with MSW", () => {
     });
     expect(add).toHaveAttribute("data-tour", "add-provider");
     expect(add.nextElementSibling).toBe(quickImport);
+    const viewGroup = screen.getByRole("group", {
+      name: /供应商视图|Provider view|provider.viewMode/i,
+    });
+    expect(viewGroup).toHaveClass("bg-orange-700");
+    expect(viewGroup.parentElement?.lastElementChild).toBe(viewGroup);
+    expect(viewGroup.previousElementSibling).toHaveAttribute(
+      "aria-haspopup",
+      "menu",
+    );
     expect(
       quickImport.compareDocumentPosition(listButton) &
         Node.DOCUMENT_POSITION_FOLLOWING,

@@ -1594,7 +1594,8 @@ function App() {
       variant="app"
       icon={<AppGlyph app={activeApp} size={20} badgeClassName="bg-app" />}
       title={APP_DISPLAY_NAME[activeApp]}
-      truncateTitle={currentView === "providers" && Boolean(modeAppId)}
+      truncateTitle={currentView === "providers"}
+      className={currentView === "providers" ? "gap-2" : undefined}
       titleExtra={
         currentView === "providers" && modeAppId ? (
           <div
@@ -1704,11 +1705,17 @@ function App() {
                 </Button>
               </HoverTip>
             )}
+          {currentView === "hermesMemory" && (
+            <Suspense fallback={null}>
+              <HermesMemorySaveButton />
+            </Suspense>
+          )}
+          {appMenu}
           {currentView === "providers" && (
             <SegmentedControl<"list" | "cards">
               aria-label={t("provider.viewMode")}
               size="sm"
-              className="h-control shrink-0 [&>span]:bg-action [&>button[aria-pressed=true]]:text-action-fg"
+              className="h-control shrink-0 bg-orange-700 [&>span]:bg-action [&>span]:ring-1 [&>span]:ring-inset [&>span]:ring-white/70 [&>button]:text-white [&>button[aria-pressed=true]]:font-semibold"
               value={cardView ? "cards" : "list"}
               onValueChange={(view) => {
                 setCardView(view === "cards");
@@ -1719,7 +1726,7 @@ function App() {
                   value: "list",
                   icon: List,
                   label: (
-                    <span className="sr-only min-[960px]:not-sr-only">
+                    <span className="sr-only md:not-sr-only">
                       {t("provider.listView")}
                     </span>
                   ),
@@ -1728,7 +1735,7 @@ function App() {
                   value: "cards",
                   icon: LayoutGrid,
                   label: (
-                    <span className="sr-only min-[960px]:not-sr-only">
+                    <span className="sr-only md:not-sr-only">
                       {t("provider.cardView")}
                     </span>
                   ),
@@ -1736,12 +1743,6 @@ function App() {
               ]}
             />
           )}
-          {currentView === "hermesMemory" && (
-            <Suspense fallback={null}>
-              <HermesMemorySaveButton />
-            </Suspense>
-          )}
-          {appMenu}
         </>
       }
     />
